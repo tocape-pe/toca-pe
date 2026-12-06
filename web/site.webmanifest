@@ -1,0 +1,11 @@
+{
+  "name": "toca.pe",
+  "short_name": "toca.pe",
+  "icons": [
+    { "src": "/img/favicon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/img/favicon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "theme_color": "#FF8A1F",
+  "background_color": "#ffffff",
+  "display": "browser"
+}
