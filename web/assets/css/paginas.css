@@ -506,3 +506,10 @@
 .confianza .incluye-item { flex-direction: column; background: #fff; }
 @media (max-width: 991.98px) { .pagina-interna .confianza-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 575.98px) { .pagina-interna .confianza-grid { grid-template-columns: 1fr; } .confianza .incluye-item { flex-direction: row; } }
+
+/* Compartir por WhatsApp (debajo de "Otros servicios") */
+.compartir { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 26px 0 0; color: var(--tp-gris, #6B7280); font-size: 15px; }
+.compartir a { display: inline-flex; align-items: center; gap: 6px; color: var(--tp-oscuro, #1C2533); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.compartir a:hover { color: var(--tp-acento, #FF8A1F); }
+.compartir .ico { width: 18px; height: 18px; }
+.actualizado { margin: 10px 0 0; color: var(--tp-gris, #6B7280); font-size: 13px; }

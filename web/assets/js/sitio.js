@@ -347,3 +347,44 @@ document.documentElement.classList.add('js');
     actualizar();
   });
 })();
+
+/* ---------- Compartir por WhatsApp ----------
+   <a data-compartir="Texto opcional"> abre WhatsApp con el texto y el enlace de la página */
+(() => {
+  const url = (document.querySelector('link[rel="canonical"]') || {}).href || location.href;
+  const base = (typeof CONFIG !== 'undefined' && CONFIG.compartirMensaje) || '';
+  document.querySelectorAll('[data-compartir]').forEach((a) => {
+    const texto = `${a.dataset.compartir || base} ${url}`.trim();
+    a.href = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+  });
+})();
+
+/* ---------- Analítica (GoatCounter, sin cookies) ----------
+   Cuenta visitas y estos eventos, por página:
+   whatsapp-cotizar/<página>, compartir/<página>, formulario-enviado/<página>
+   Se activa poniendo tu código en CONFIG.goatcounter (config.js). */
+(() => {
+  const codigo = typeof CONFIG !== 'undefined' && CONFIG.goatcounter;
+  if (!codigo || /^(localhost|127\.)/.test(location.hostname)) return;
+  const pagina = location.pathname.replace(/index\.html$/, '') || '/';
+  window.goatcounter = { path: (p) => p };
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://gc.zgo.at/count.js';
+  s.dataset.goatcounter = `https://${codigo}.goatcounter.com/count`;
+  document.head.appendChild(s);
+  const evento = (nombre) => {
+    const enviar = () => window.goatcounter.count({ path: `${nombre}${pagina}`, title: nombre, event: true });
+    if (window.goatcounter && window.goatcounter.count) enviar();
+    else s.addEventListener('load', enviar);
+  };
+  window.tocaEvento = evento;
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a');
+    if (!a) return;
+    if (a.matches('[data-whatsapp]')) evento('whatsapp-cotizar');
+    else if (a.matches('[data-compartir]')) evento('compartir');
+    else if (a.matches('[data-correo]')) evento('correo');
+    else if (a.matches('[data-telefono]')) evento('llamada');
+  });
+})();

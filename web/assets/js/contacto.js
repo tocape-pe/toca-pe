@@ -83,6 +83,7 @@
       if (!r.ok || String(json.success) === 'false') throw new Error(json.message || 'Error');
 
       form.reset();
+      if (window.tocaEvento) window.tocaEvento('formulario-enviado');
       campos.forEach((c) => { c.closest('.campo').classList.remove('invalido'); c.removeAttribute('aria-invalid'); });
       mostrarEstado('exito', '<strong>¡Mensaje enviado!</strong> Gracias por escribirnos. Te responderemos hoy mismo.');
     } catch (err) {

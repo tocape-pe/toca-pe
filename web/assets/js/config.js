@@ -23,6 +23,14 @@ const CONFIG = {
   horario: 'Lun a Sáb: 9:00 a. m. – 7:00 p. m.',
   direccion: 'Lima, Perú',
 
+  /* Analítica respetuosa de la privacidad (GoatCounter: sin cookies, sin banner).
+     Crea tu cuenta gratis en https://www.goatcounter.com y pega aquí tu código
+     (por ejemplo 'tocape' si tu panel es tocape.goatcounter.com). Vacío = apagada. */
+  goatcounter: '',
+
+  /* Texto que se envía al compartir una página por WhatsApp (se le añade el enlace) */
+  compartirMensaje: 'Mira esto de toca.pe:',
+
   /* Redes sociales: pega el enlace completo. Si dejas una vacía, se oculta */
   redes: {
     instagram: 'https://www.instagram.com/',

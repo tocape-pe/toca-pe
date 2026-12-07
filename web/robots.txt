@@ -1,3 +1,4 @@
+# toca.pe: todo el sitio se puede rastrear (incluidos íconos, CSS, JS e imágenes)
 User-agent: *
 Allow: /
 

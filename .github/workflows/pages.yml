@@ -24,3 +24,15 @@ jobs:
           path: web
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Avisa a Bing/Yandex (IndexNow) de las URLs del sitemap después de publicar
+  indexnow:
+    needs: deploy
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: sleep 30 && npm run indexnow

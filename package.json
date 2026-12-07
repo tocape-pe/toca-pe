@@ -1,0 +1,9 @@
+{
+  "name": "toca-pe",
+  "private": true,
+  "description": "Sitio estático de toca.pe (HTML, CSS y JS puros, publicado con GitHub Pages desde web/)",
+  "scripts": {
+    "indexnow": "node scripts/indexnow.mjs",
+    "imagenes": "python3 scripts/optimizar-imagenes.py"
+  }
+}

@@ -6,24 +6,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <!-- ===== SEO ===== -->
-  <title>Portafolio de Diseño Web, Tiendas Online y Marketing | toca.pe</title>
-  <meta name="description" content="Mira proyectos reales de toca.pe: páginas web, landing pages, tiendas online, campañas de marketing digital y CRMs para negocios en Perú.">
+  <title>Portafolio de Diseño Web y Tiendas Online | toca.pe</title>
+  <meta name="description" content="Mira proyectos reales de toca.pe: páginas web, landing pages, tiendas online, campañas de marketing digital y CRMs para negocios en todo el Perú.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#FF8A1F">
   <link rel="canonical" href="https://toca.pe/portafolio/">
-  <link rel="icon" href="../favicon.ico" sizes="48x48">
-  <link rel="icon" href="../img/favicon-192.png" type="image/png" sizes="192x192">
-  <link rel="icon" href="../img/favicon-96.png" type="image/png" sizes="96x96">
-  <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-  <link rel="manifest" href="../site.webmanifest">
+  <link rel="icon" href="/favicon-v2.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="48x48" href="/icon-v2-48.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-v2-192.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon-v2.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_PE">
   <meta property="og:site_name" content="toca.pe">
-  <meta property="og:title" content="Portafolio de Diseño Web, Tiendas Online y Marketing | toca.pe">
-  <meta property="og:description" content="Mira proyectos reales de toca.pe: páginas web, landing pages, tiendas online, campañas de marketing digital y CRMs para negocios en Perú.">
+  <meta property="og:title" content="Portafolio de Diseño Web y Tiendas Online | toca.pe">
+  <meta property="og:description" content="Mira proyectos reales de toca.pe: páginas web, landing pages, tiendas online, campañas de marketing digital y CRMs para negocios en todo el Perú.">
   <meta property="og:url" content="https://toca.pe/portafolio/">
-  <meta property="og:image" content="https://toca.pe/img/og.png">
+  <meta property="og:image" content="https://toca.pe/img/og-v2.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Logo de toca.pe, agencia de diseño web en Perú">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Portafolio de Diseño Web y Tiendas Online | toca.pe">
+  <meta name="twitter:description" content="Mira proyectos reales de toca.pe: páginas web, landing pages, tiendas online, campañas de marketing digital y CRMs para negocios en todo el Perú.">
+  <meta name="twitter:image" content="https://toca.pe/img/og-v2.png">
 
   <!-- Fuentes -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,6 +45,9 @@
   <link rel="stylesheet" href="../assets/css/paginas.css">
   <!-- Siempre al final: corrige la escala de Windows (125% / 150%) -->
   <link rel="stylesheet" href="../assets/css/escala-windows.css">
+
+  <!-- Imagen principal: se pide antes (mejora el LCP) -->
+  <link rel="preload" as="image" href="../img/banner-portafolio.webp" fetchpriority="high">
 
   <!-- Datos para Google -->
   <script type="application/ld+json">
@@ -71,7 +80,7 @@
 <!-- ===== Cargador de página ===== -->
 <div class="cargador" id="cargador" aria-hidden="true">
   <div class="cargador-centro">
-    <img class="cargador-logo" src="../img/toca-pe-logo.png" alt="" width="180" height="56">
+    <img class="cargador-logo" src="../img/toca-pe-logo.webp" alt="" width="180" height="56">
     <span class="cargador-barra"><i></i></span>
   </div>
 </div>
@@ -114,7 +123,7 @@
   <div class="nav-contenedor">
 
     <a class="nav-logo" href="../" aria-label="toca.pe, ir al inicio">
-      <img src="../img/toca-pe-logo.png" alt="toca.pe, diseño de páginas web" width="180" height="56">
+      <img src="../img/toca-pe-logo.webp" alt="toca.pe, diseño de páginas web" width="180" height="56">
     </a>
 
     <button class="nav-toggler" type="button" aria-controls="menu-principal" aria-expanded="false" aria-label="Abrir menú">
@@ -125,7 +134,7 @@
 
       <div class="offcanvas-header">
         <a class="nav-logo" href="../" aria-label="toca.pe, ir al inicio">
-          <img src="../img/toca-pe-logo.png" alt="toca.pe, diseño de páginas web" width="180" height="56">
+          <img src="../img/toca-pe-logo.webp" alt="toca.pe, diseño de páginas web" width="180" height="56">
         </a>
         <button type="button" class="btn-cerrar" aria-label="Cerrar menú">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -241,7 +250,7 @@
   <section class="banner-pagina">
     <div class="banner-imagen">
       <!-- Imagen de fondo con velo oscuro. Cámbiala por otra de 1920 × 500 px con el mismo nombre -->
-      <img src="../img/banner-portafolio.jpg" alt="" width="1920" height="500" fetchpriority="high">
+      <img src="../img/banner-portafolio.webp" alt="" width="1920" height="500" fetchpriority="high">
     </div>
     <div class="contenedor banner-contenido">
       <p class="banner-sub">Nuestro trabajo</p>
@@ -267,7 +276,7 @@
       </div>
 
       <!-- PON TUS PROYECTOS: cambia cada "img-marcador" por
-           <div class="proyecto-media"><img class="proyecto-imagen" src="../img/proyecto-1.jpg" alt="Nombre del proyecto" loading="lazy"></div>
+           <div class="proyecto-media"><img class="proyecto-imagen" src="../img/proyecto-1.webp" width="1219" height="600" alt="Nombre del proyecto" loading="lazy"></div>
            data-categoria: web, tienda, marketing o crm. Puedes copiar un <li> para agregar más. -->
       <ul class="portafolio-grid">
         <li class="proyecto revelar" data-categoria="web"> 
@@ -275,7 +284,7 @@
           class="proyecto-enlace" 
           target="_blank" 
           rel="noopener noreferrer">
-            <img src="../img/proyecto-1.jpg" alt="Indupro" loading="lazy">
+            <img src="../img/proyecto-1.webp" width="1219" height="600" alt="Indupro" loading="lazy">
             <div class="proyecto-info"><span>Página web</span><h3>Indupro | Ferreteria Industrial</h3></div>
           </a>
         </li>
@@ -284,7 +293,7 @@
           class="proyecto-enlace" 
           target="_blank" 
           rel="noopener noreferrer">
-            <img src="../img/proyecto-2.jpg" alt="Indupro" loading="lazy">
+            <img src="../img/proyecto-2.webp" width="1917" height="945" alt="Indupro" loading="lazy">
             <div class="proyecto-info"><span>Página web</span><h3>Transportes Pascal</h3></div>
           </a>
         </li>
@@ -293,7 +302,7 @@
           class="proyecto-enlace" 
           target="_blank" 
           rel="noopener noreferrer">
-            <img src="../img/proyecto-3.jpg" alt="Indupro" loading="lazy">
+            <img src="../img/proyecto-3.webp" width="1919" height="942" alt="Indupro" loading="lazy">
             <div class="proyecto-info"><span>APIs</span><h3>Trabajos Estado</h3></div>
           </a>
         </li>
@@ -302,7 +311,7 @@
           class="proyecto-enlace" 
           target="_blank" 
           rel="noopener noreferrer">
-            <img src="../img/proyecto-4.jpg" alt="Indupro" loading="lazy">
+            <img src="../img/proyecto-4.webp" width="1918" height="945" alt="Indupro" loading="lazy">
             <div class="proyecto-info"><span>CRM</span><h3>CRM Tienda Online</h3></div>
           </a>
         </li>
@@ -311,7 +320,7 @@
           class="proyecto-enlace" 
           target="_blank" 
           rel="noopener noreferrer">
-            <img src="../img/proyecto-5.jpg" alt="Indupro" loading="lazy">
+            <img src="../img/proyecto-5.webp" width="1919" height="942" alt="Indupro" loading="lazy">
             <div class="proyecto-info"><span>WEB scraping</span><h3>Licitaciones Estado</h3></div>
           </a>
         </li>
@@ -320,7 +329,7 @@
           class="proyecto-enlace" 
           target="_blank" 
           rel="noopener noreferrer">
-            <img src="../img/proyecto-6.jpg" alt="Indupro" loading="lazy">
+            <img src="../img/proyecto-6.webp" width="1919" height="942" alt="Indupro" loading="lazy">
             <div class="proyecto-info"><span>WEB scraping</span><h3>Programacion de Cortes de Luz</h3></div>
           </a>
         </li>
@@ -346,7 +355,7 @@
 
     <div class="footer-marca">
       <a class="footer-logo" href="../" aria-label="toca.pe, ir al inicio">
-        <img src="../img/toca-pe-logo-oscuro.png" alt="toca.pe" width="160" height="50">
+        <img src="../img/toca-pe-logo-oscuro.webp" alt="toca.pe" width="160" height="50">
       </a>
       <p>Agencia de diseño de páginas web en Perú. Creamos webs, tiendas online, CRMs y campañas de marketing digital que te ayudan a vender más.</p>
       <p class="footer-redes-titulo">Síguenos</p>
