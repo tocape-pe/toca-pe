@@ -1957,11 +1957,3 @@ body {
   .footer-pie p { order: 2; margin: 0; }
   .footer-legal { order: 1; margin: 0; justify-content: center; }
 }
-
-/* Títulos de servicios enlazados a su página (enlazado interno) */
-.servicio h3 a { color: inherit; text-decoration: none; }
-.servicio h3 a:hover { color: var(--tp-acento); }
-
-/* Compartir por WhatsApp dentro de la caja CTA */
-.cta-texto .compartir-enlace { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; color: #fff; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.cta-texto .compartir-enlace .ico { width: 18px; height: 18px; }

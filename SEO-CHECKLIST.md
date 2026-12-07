@@ -12,8 +12,8 @@ GitHub Pages publica la carpeta `web/` en cada push a `main`.
 - **Head de las 10 páginas**: íconos v2 con rutas absolutas, `manifest.webmanifest`, title ≤ 60 caracteres,
   description de 140 a 155 caracteres (salvo privacidad), canonical absoluto `https://toca.pe/...`,
   `lang="es-PE"`, Open Graph y Twitter completos con `img/og-v2.png` (1200x630).
-- **Inicio**: title "Diseño de Páginas Web y Tiendas Online en Perú | toca.pe"; el H1 y el primer párrafo
-  visible dicen lo mismo que la meta description.
+- **Inicio**: title "Diseño de Páginas Web y Tiendas Online en Perú | toca.pe". El diseño y los textos
+  visibles (H1, párrafos, botones) NO se tocaron, a pedido de zandro: todo el SEO está en el <head>.
 - **JSON-LD**: inicio con Organization/ProfessionalService (logo PNG 512x512), WebSite y FAQPage (las preguntas
   están visibles). Cada servicio tiene Service + BreadcrumbList + FAQPage. Todo validado como JSON.
 - **Rastreo**: `robots.txt` permite todo y declara el sitemap; `sitemap.xml` con lastmod 2026-12-07 y solo
@@ -22,10 +22,10 @@ GitHub Pages publica la carpeta `web/` en cada push a `main`.
   sitemap, y el workflow de GitHub Pages lo hace solo después de cada publicación.
 - **Rendimiento**: todas las fotos en WebP con width/height, `loading="lazy"` bajo el primer pantallazo,
   preload de la imagen principal en cada página, fuentes con `display=swap` y preconnect, scripts al final del body.
-- **Conversión**: títulos de servicios del inicio enlazan a su página, botón "Compartir por WhatsApp" en el
-  inicio y en cada servicio, fecha de actualización visible en cada servicio.
+- **Compartir por WhatsApp**: el código está listo en sitio.js (atributo `data-compartir`), pero no se
+  agregó ningún botón para no cambiar la vista.
 - **Analítica**: GoatCounter (sin cookies) con eventos `whatsapp-cotizar`, `compartir`, `correo`, `llamada`
-  y `formulario-enviado`, por página. Se activa con tu código (ver abajo).
+  y `formulario-enviado`, por página (invisible para el visitante). Se activa con tu código (ver abajo).
 
 ## Pasos manuales que te quedan
 
