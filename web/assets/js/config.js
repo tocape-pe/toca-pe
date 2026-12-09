@@ -33,8 +33,8 @@ const CONFIG = {
 
   /* Redes sociales: pega el enlace completo. Si dejas una vacía, se oculta */
   redes: {
-    instagram: 'https://www.instagram.com/',
-    facebook: 'https://www.facebook.com/',
+    instagram: 'https://www.instagram.com/tocape_web/',
+    facebook: 'https://www.facebook.com/tocape.web',
     tiktok: 'https://www.tiktok.com/',
     linkedin: 'https://www.linkedin.com/'
   }
