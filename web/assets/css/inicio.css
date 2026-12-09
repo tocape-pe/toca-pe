@@ -1384,6 +1384,21 @@ body {
   margin-bottom: 36px;
 }
 .portafolio-cabecera .titulo-seccion { margin-bottom: 0; }
+.portafolio-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(28, 37, 51, .18);
+  color: var(--tp-oscuro);
+  font: 700 16px/1 var(--tp-fuente-titulos);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color .2s, gap .2s, border-color .2s;
+}
+.portafolio-ver span { color: var(--tp-naranja); }
+.portafolio-ver:hover { color: var(--tp-naranja); gap: 12px; border-color: var(--tp-naranja); }
+.portafolio-ver:focus-visible { outline: 2px solid var(--tp-naranja); outline-offset: 4px; border-radius: 2px; }
 .filtros { display: flex; flex-wrap: wrap; gap: 8px; }
 .filtro {
   height: 40px;
