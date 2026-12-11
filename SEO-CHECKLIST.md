@@ -27,6 +27,45 @@ GitHub Pages publica la carpeta `web/` en cada push a `main`.
 - **Analítica**: GoatCounter (sin cookies) con eventos `whatsapp-cotizar`, `compartir`, `correo`, `llamada`
   y `formulario-enviado`, por página (invisible para el visitante). Se activa con tu código (ver abajo).
 
+## Para que entren visitas (revisión del 11 dic 2026)
+
+Los 6 puntos básicos para que una web nueva reciba visitas, y cómo está toca.pe en cada uno:
+
+| Punto | Estado |
+|---|---|
+| 1. Analítica instalada | Lista en el código: GoatCounter (`goatcounter`) o Google Analytics 4 (`ga4`) en `config.js`. **Falta pegar tu código.** |
+| 2. Perfil de Empresa en Google (antes Google My Business) | **Falta crearlo** (pasos abajo). |
+| 3. Search Console e indexación del inicio | **Falta verificar** y pedir indexación (sección 3). |
+| 4. Servicios y nombre del negocio en el título de cada página | Hecho: las 10 páginas tienen `<title>` con el servicio + "toca.pe". |
+| 5. robots.txt sin bloquear bots | Hecho: `Allow: /` y declara el sitemap. |
+| 6. Textos con las palabras que la gente busca | Hecho: títulos, descripciones y H1 con "páginas web" y "diseño web en Lima" (inicio, contacto y nosotros, 11 dic). |
+
+### Google Analytics 4 (si prefieres GA en vez de GoatCounter, o ambos)
+- [ ] Crea una propiedad en https://analytics.google.com > Administrar > Crear > Propiedad > Flujo de datos web `https://toca.pe`.
+- [ ] Copia el ID de medición (`G-XXXXXXXXXX`) en `ga4` de `web/assets/js/config.js`.
+- [ ] En Administrar > Eventos, marca como **evento clave**: `whatsapp_cotizar`, `llamada` y `formulario_enviado`
+      (así ves cuántos clientes te escriben, no solo cuántas visitas tienes).
+- [ ] Vincula GA4 con Search Console (Administrar > Vinculaciones de productos).
+- [ ] GA4 usa cookies: al activarlo, añade una línea en `/privacidad/`.
+
+### Perfil de Empresa en Google (Google Maps)
+Es lo que más clientes trae al inicio a un negocio local, porque sale en Maps y en "diseño web cerca de mí".
+- [ ] Entra a https://business.google.com con el correo del negocio y crea el perfil "toca.pe".
+- [ ] Categoría principal: **Diseñador de sitios web**. Secundarias: Agencia de marketing, Servicio de desarrollo de software.
+- [ ] Si no atiendes en local, marca "negocio de servicio en el área" y elige Lima y las ciudades donde trabajas
+      (así tu dirección no se muestra).
+- [ ] Sitio web `https://toca.pe/`, teléfono `+51 967 542 776`, horario Lun a Sáb 9:00 a 19:00 (iguales a la web).
+- [ ] Servicios: Diseño de páginas web, Landing pages, Tiendas online, Marketing digital, CRM a medida.
+- [ ] Sube logo, portada y 5 o más fotos de proyectos (las capturas del portafolio sirven).
+- [ ] Verifica el perfil (Google te pide video o código).
+- [ ] Pide reseñas a tus clientes (Indupro, Lilo Baby, etc.) con el enlace "Pedir reseñas" del perfil.
+- [ ] Cuando esté verificado, pásanos el enlace del perfil: se añade al JSON-LD (`sameAs` / `hasMap`).
+
+### Palabras que la gente busca en Perú
+Usa estas frases en textos, publicaciones y en el Perfil de Empresa: "diseño de páginas web en Lima",
+"páginas web para negocios", "crear tienda online en Perú", "tienda virtual con Yape", "landing page precio",
+"agencia de marketing digital Lima", "CRM para pymes". Revisa cuáles te traen visitas en Search Console > Rendimiento.
+
 ## Pasos manuales que te quedan
 
 ### 1. Publicar
