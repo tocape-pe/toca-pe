@@ -359,24 +359,48 @@ document.documentElement.classList.add('js');
   });
 })();
 
-/* ---------- Analítica (GoatCounter, sin cookies) ----------
+/* ---------- Analítica (GoatCounter y/o Google Analytics 4) ----------
    Cuenta visitas y estos eventos, por página:
-   whatsapp-cotizar/<página>, compartir/<página>, formulario-enviado/<página>
-   Se activa poniendo tu código en CONFIG.goatcounter (config.js). */
+   whatsapp-cotizar, compartir, correo, llamada, formulario-enviado
+   - GoatCounter (sin cookies): se activa con CONFIG.goatcounter.
+   - Google Analytics 4: se activa con CONFIG.ga4 ('G-XXXXXXXXXX').
+     En GA4 marca "whatsapp_cotizar", "llamada" y "formulario_enviado" como eventos clave.
+   Con las dos vacías no se carga nada. */
 (() => {
-  const codigo = typeof CONFIG !== 'undefined' && CONFIG.goatcounter;
-  if (!codigo || /^(localhost|127\.)/.test(location.hostname)) return;
+  const cfg = typeof CONFIG !== 'undefined' ? CONFIG : {};
+  const gc = cfg.goatcounter;
+  const ga = /^G-[A-Z0-9]+$/.test(cfg.ga4 || '') ? cfg.ga4 : '';
+  if ((!gc && !ga) || /^(localhost|127\.)/.test(location.hostname)) return;
   const pagina = location.pathname.replace(/index\.html$/, '') || '/';
-  window.goatcounter = { path: (p) => p };
-  const s = document.createElement('script');
-  s.async = true;
-  s.src = 'https://gc.zgo.at/count.js';
-  s.dataset.goatcounter = `https://${codigo}.goatcounter.com/count`;
-  document.head.appendChild(s);
+  const cargar = (src, datos) => {
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = src;
+    Object.assign(s.dataset, datos || {});
+    document.head.appendChild(s);
+    return s;
+  };
+
+  let gcScript = null;
+  if (gc) {
+    window.goatcounter = { path: (p) => p };
+    gcScript = cargar('https://gc.zgo.at/count.js', { goatcounter: `https://${gc}.goatcounter.com/count` });
+  }
+  if (ga) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', ga);
+    cargar(`https://www.googletagmanager.com/gtag/js?id=${ga}`);
+  }
+
   const evento = (nombre) => {
-    const enviar = () => window.goatcounter.count({ path: `${nombre}${pagina}`, title: nombre, event: true });
-    if (window.goatcounter && window.goatcounter.count) enviar();
-    else s.addEventListener('load', enviar);
+    if (gcScript) {
+      const enviar = () => window.goatcounter.count({ path: `${nombre}${pagina}`, title: nombre, event: true });
+      if (window.goatcounter && window.goatcounter.count) enviar();
+      else gcScript.addEventListener('load', enviar);
+    }
+    if (ga) window.gtag('event', nombre.replace(/-/g, '_'), { pagina });
   };
   window.tocaEvento = evento;
   document.addEventListener('click', (e) => {

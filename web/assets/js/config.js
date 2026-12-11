@@ -28,6 +28,11 @@ const CONFIG = {
      (por ejemplo 'tocape' si tu panel es tocape.goatcounter.com). Vacío = apagada. */
   goatcounter: '',
 
+  /* Google Analytics 4: pega tu ID de medición (empieza con G-), lo encuentras en
+     analytics.google.com > Administrar > Flujos de datos. Vacío = apagado.
+     Si lo activas, avísanos para añadir una línea sobre cookies en /privacidad/. */
+  ga4: '',
+
   /* Texto que se envía al compartir una página por WhatsApp (se le añade el enlace) */
   compartirMensaje: 'Mira esto de toca.pe:',
 
