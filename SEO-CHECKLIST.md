@@ -38,7 +38,7 @@ Los 6 puntos básicos para que una web nueva reciba visitas, y cómo está toca.
 | 3. Search Console e indexación del inicio | **Falta verificar** y pedir indexación (sección 3). |
 | 4. Servicios y nombre del negocio en el título de cada página | Hecho: las 10 páginas tienen `<title>` con el servicio + "toca.pe". |
 | 5. robots.txt sin bloquear bots | Hecho: `Allow: /` y declara el sitemap. |
-| 6. Textos con las palabras que la gente busca | Títulos y descripciones listos; quedan cambios visibles propuestos (H1 del inicio, contacto y nosotros). |
+| 6. Textos con las palabras que la gente busca | Hecho: títulos, descripciones y H1 con "páginas web" y "diseño web en Lima" (inicio, contacto y nosotros, 11 dic). |
 
 ### Google Analytics 4 (si prefieres GA en vez de GoatCounter, o ambos)
 - [ ] Crea una propiedad en https://analytics.google.com > Administrar > Crear > Propiedad > Flujo de datos web `https://toca.pe`.

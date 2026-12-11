@@ -40,7 +40,7 @@ const CONFIG = {
   redes: {
     instagram: 'https://www.instagram.com/toca.pe.web/',
     facebook: 'https://www.facebook.com/tocape.web',
-    tiktok: 'https://www.tiktok.com/',
-    linkedin: 'https://www.linkedin.com/'
+    tiktok: '',
+    linkedin: ''
   }
 };
