@@ -130,7 +130,7 @@ async function cargarCarta() {
     if (pedidosActivos().some((p) => p.estado !== 'pagado') || S.pantalla === 'pago' || S.menuMozo) {
       const antes = S.pantalla;
       await refrescarPedidos();
-      if (S.pantalla !== antes) { S.sel = null; S.menuMozo = false; render(); window.scrollTo(0, 0); }
+      if (S.pantalla !== antes) { S.sel = null; S.menuMozo = false; render(); arriba(); }
       else if (['pedido', 'pago'].includes(S.pantalla) || (S.pantalla === 'carta' && !S.sel && !S.menuMozo)) render();
     }
   }, 5000);
@@ -254,8 +254,13 @@ function pintar() {
     const tipo = barra ? barra.className.replace(' aparece', '') : '';
     if (barra && tipo !== S.barraVista) barra.classList.add('aparece');
     S.barraVista = tipo;
-    // Espacio abajo para el dock y la barra del pedido (estilo directo: no recalcula toda la página)
-    const abajo = $('.dock') ? ($('.barra-abajo') ? 150 : 76) : ($('.barra-abajo') ? 90 : 0);
+    // La barra de abajo es fija y aparte: la carta se desplaza solo en el espacio de arriba,
+    // así nada pasa por detrás de Carta / Pedido / Mozo / Cuenta.
+    const conDock = !!$('.dock');
+    document.body.classList.toggle('con-dock', conDock);
+    if (conDock) { medirDock(); medirCab(); }
+    // Espacio abajo para la barra amarilla del pedido (estilo directo: no recalcula toda la página)
+    const abajo = $('.barra-abajo') ? (conDock ? 76 : 90) : 0;
     const pad = abajo ? `calc(${abajo}px + env(safe-area-inset-bottom))` : '';
     if (_base.style.paddingBottom !== pad) _base.style.paddingBottom = pad;
   }
@@ -266,19 +271,50 @@ function pintar() {
   }
   const bloqueo = S.sel || S.menuMozo || S.confirmarCancelar ? 'hidden' : '';
   if (document.documentElement.style.overflow !== bloqueo) document.documentElement.style.overflow = bloqueo;
+  if (_base.style.overflow !== bloqueo) _base.style.overflow = bloqueo;
   S.pegado = null;
   S.hojaNueva = false;
   // La primera vez, la carta aparece de a poco
   if (!render.yaEntro && p === 'carta') { render.yaEntro = true; document.body.classList.add('entrada'); setTimeout(() => document.body.classList.remove('entrada'), 1600); }
 }
 
+// Alto real de la barra de abajo (cambia con el notch o si se sube por un globo del hosting)
+let _obsDock;
+function medirDock() {
+  const d = $('.dock');
+  if (!d || d === medirDock.ultimo) return;
+  medirDock.ultimo = d;
+  _obsDock?.disconnect();
+  _obsDock = new ResizeObserver(() => document.documentElement.style.setProperty('--alto-dock', d.offsetHeight + 'px'));
+  _obsDock.observe(d);
+}
+// Alto de la barra de arriba (nombre + categorías): queda fija afuera de lo que se desplaza,
+// como en una app; la carta corre solo entre la barra de arriba y la de abajo
+let _obsCab;
+function medirCab() {
+  const nav = $('#base > .nav'), tabs = $('#base > .tabs');
+  if (nav === medirCab.nav && tabs === medirCab.tabs) return;
+  medirCab.nav = nav; medirCab.tabs = tabs;
+  _obsCab?.disconnect();
+  const poner = () => {
+    const raiz = document.documentElement.style;
+    raiz.setProperty('--alto-nav', (nav ? nav.offsetHeight : 0) + 'px');
+    raiz.setProperty('--alto-cab', ((nav ? nav.offsetHeight : 0) + (tabs ? tabs.offsetHeight : 0)) + 'px');
+  };
+  poner();
+  _obsCab = new ResizeObserver(poner);
+  if (nav) _obsCab.observe(nav);
+  if (tabs) _obsCab.observe(tabs);
+}
+// Sube al inicio de la pantalla (la carta se desplaza dentro de #base cuando hay barra de abajo)
+const arriba = () => (document.body.classList.contains('con-dock') && _base ? _base : window).scrollTo(0, 0);
+
 const cuentaCarrito = () => S.carrito.reduce((a, c) => a + c.cantidad, 0);
 
 function barraNav() {
   const L = S.local;
-  const enCarta = S.pantalla === 'carta';
+  // La misma barra en todas las pantallas (como una app): para moverse está la barra de abajo
   return `<header class="nav"><div class="contenedor">
-    ${enCarta ? '' : `<button class="btn-icono" data-acc="volver" aria-label="Volver">${ICONOS.atras}</button>`}
     <a class="marca" href="#" data-acc="ir" data-p="carta">
       <span class="marca-logo">${L.logo_url ? `<img src="${esc(L.logo_url)}" alt="">` : ICONOS.pizza}</span>
       <span><b>${esc(L.nombre)}</b><small>Pizza al horno</small></span></a>
@@ -419,7 +455,7 @@ function barraPedido() {
 
 // Barra de abajo, como en una app: Carta · Pedido · Mozo · Cuenta
 function dock() {
-  if (!S.mesa || !['carta', 'carrito', 'pedido', 'pago'].includes(S.pantalla)) return '';
+  if (!S.mesa) return '';
   const n = cuentaCarrito();
   const ult = ultimoPedido();
   const destinoPedido = n || !ult ? 'carrito' : 'pedido';
@@ -491,7 +527,7 @@ function vistaCarrito() {
   }).join('');
   return `<main class="contenedor angosto pagina">
     <h1 class="titulo-pagina">${S.editando ? 'Cambiar mi pedido' : 'Tu pedido'}</h1>
-    ${S.editando ? `<p class="aviso">Estás cambiando el pedido N° ${numPedido(S.editando)}. La cocina todavía no lo empezó.</p>` : ''}
+    ${S.editando ? `<p class="aviso"><span>Estás cambiando el pedido N° ${numPedido(S.editando)}. La cocina todavía no lo empezó. <button type="button" class="btn-link" data-acc="volver">Dejarlo como estaba</button></span></p>` : ''}
     ${cuenta ? `<div class="panel"><ul class="lineas">${renglones}</ul>
         <div class="comanda-total"><span>Total</span><span>${soles(totalCarrito())}</span></div></div>`
       : `<p class="vacio">Todavía no agregaste nada. <a href="#" data-acc="ir" data-p="carta">Ver la carta</a></p>`}
@@ -625,9 +661,15 @@ app.addEventListener('click', async (e) => {
       if (S.cat === b.dataset.id) return;
       S.cat = b.dataset.id;
       render();
-      window.scrollTo(0, 0);
+      arriba();
       $('.pagina-album')?.classList.add('cambia');
-      $('.tab.activo')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      // Solo corre la fila de categorías de costado (scrollIntoView en iPhone movía toda la pantalla)
+      const t = $('.tab.activo'), fila = t?.parentElement;
+      if (fila && fila.scrollWidth > fila.clientWidth) {
+        const izq = t.offsetLeft - fila.offsetLeft, der = izq + t.offsetWidth;
+        if (izq < fila.scrollLeft) fila.scrollTo({ left: izq - 8, behavior: 'smooth' });
+        else if (der > fila.scrollLeft + fila.clientWidth) fila.scrollTo({ left: der - fila.clientWidth + 8, behavior: 'smooth' });
+      }
       return;
     }
     case 'abrir': S.hojaNueva = true; S.sel = platoPorId(b.dataset.id); S.cant = 1; S.nota = ''; S.tamano = 'normal'; break;
@@ -702,7 +744,7 @@ app.addEventListener('click', async (e) => {
       break;
   }
   render();
-  if (S.pantalla !== antes) window.scrollTo(0, 0);
+  if (S.pantalla !== antes) arriba();
 });
 
 app.addEventListener('input', (e) => {
@@ -756,7 +798,7 @@ async function enviarPedido() {
   await refrescarPedidos();
   S.pantalla = 'pedido';
   render();
-  window.scrollTo(0, 0);
+  arriba();
 }
 
 
