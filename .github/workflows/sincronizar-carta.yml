@@ -1,0 +1,46 @@
+name: Sincronizar carta
+# Copia web/carta desde ZandrFox7/toca-pe (main), donde se hace la carta,
+# y publica el sitio si hubo cambios. Solo toca web/carta.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: sincronizar-carta
+  cancel-in-progress: false
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ZandrFox7/toca-pe
+          ref: main
+          path: _origen
+          sparse-checkout: web/carta
+      - name: Copiar web/carta
+        id: copiar
+        run: |
+          test -f _origen/web/carta/index.html || { echo "Origen sin web/carta, no se toca nada"; exit 1; }
+          echo "sha=$(git -C _origen rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          rm -rf web/carta
+          cp -a _origen/web/carta web/carta
+          rm -rf _origen
+          if git status --porcelain -- web/carta | grep -q .; then
+            echo "cambios=si" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Guardar y publicar
+        if: steps.copiar.outputs.cambios == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A web/carta
+          git commit -m "Carta: sincronizar con ZandrFox7/toca-pe (${{ steps.copiar.outputs.sha }})"
+          git push origin HEAD:main
+          gh workflow run pages.yml --ref main
