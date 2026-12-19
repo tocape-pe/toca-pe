@@ -3,7 +3,7 @@ name: Sincronizar carta
 # y publica el sitio si hubo cambios. Solo toca web/carta.
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
