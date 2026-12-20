@@ -44,63 +44,86 @@
 
   function render() {
     const m = $("#main");
-    $("#nav").hidden = view === "auth";
-    $("#fab").hidden = view !== "docs";
+    document.body.dataset.view = view;
+    $("#nav").hidden = $("#newWrap").hidden = view === "auth";
+    $("#fabWrap").hidden = view !== "docs"; $("#fabMenu").hidden = true; $("#fab").setAttribute("aria-expanded", "false");
     document.querySelectorAll("#nav button[data-v]").forEach((b) => b.setAttribute("aria-current", b.dataset.v === view || (view === "edit" && b.dataset.v === "docs")));
     $("#who").innerHTML = !store || view === "auth" ? "" : store.mode === "local"
-      ? `Demo en este dispositivo ${cloudOk ? '<button data-act="logout">Crear cuenta</button>' : ""}`
-      : `${esc(store.user.email)} <button data-act="logout">Salir</button>`;
+      ? `<span class="whoname"><i class="dot demo"></i><span>Demo<span class="lg"> en este dispositivo</span></span></span>${cloudOk ? '<button class="linkbtn" data-act="logout">Crear cuenta</button>' : ""}`
+      : `<span class="whoname" title="${esc(store.user.email)}"><i class="dot"></i>${esc(store.user.email)}</span><button class="linkbtn" data-act="logout" aria-label="Salir"><svg class="ic"><use href="#i-out"/></svg><span>Salir</span></button>`;
     m.innerHTML = view === "auth" ? vAuth() : view === "edit" ? vEdit() : view === "clients" ? vClients() : view === "products" ? vProducts() : view === "settings" ? vSettings() : vDocs();
     if (view === "edit") paintTotals();
     if (view === "settings" && store.mode === "cloud") store.hasCredentials().then((ok) => { const e = $("#credState"); if (e) e.textContent = ok ? "Credenciales guardadas ✓" : "Sin credenciales"; }).catch(() => {});
   }
 
+  const ic = (n, c = "ic") => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const STLABEL = { borrador: "Borrador", enviada: "Enviada", aceptada: "Aceptada", rechazada: "Rechazada", pagada: "Pagada", vencida: "Vencida" };
+  const SUNLABEL = { no_enviado: "Sin emitir", simulado: "Simulado", aceptado: "Aceptado SUNAT", pendiente: "En SUNAT", error: "Error", rechazado: "Rechazado" };
+  const pill = (k, l) => `<span class="pill ${esc(k)}"><i></i>${esc(l || k)}</span>`;
+
   /* ---------- acceso ---------- */
   function vAuth() {
-    return `<div class="auth"><h1>Cotiza Rápido</h1>
-      <p class="note">Cotizaciones, boletas y facturas en un minuto, listas para enviar por WhatsApp.</p>
-      <form class="card" id="authForm">
-        <div class="seg" role="group" aria-label="Acceso"><button type="button" data-auth="in" aria-pressed="${authMode === "in"}">Entrar</button><button type="button" data-auth="up" aria-pressed="${authMode === "up"}">Crear cuenta</button></div>
-        <label>Correo<input id="aEmail" type="email" autocomplete="email" required></label>
-        <label>Contraseña<input id="aPass" type="password" autocomplete="${authMode === "in" ? "current-password" : "new-password"}" minlength="6" required></label>
-        <button class="btn pri" type="submit" id="aGo">${authMode === "in" ? "Entrar" : "Crear cuenta"}</button>
-        <p class="err" id="aErr" hidden></p>
-      </form>
-      <p style="text-align:center"><button class="btn" data-act="demo">Probar sin cuenta (demo en este dispositivo)</button></p></div>`;
+    return `<div class="auth">
+      <section class="authpitch">
+        <div class="brand big"><span class="mark" aria-hidden="true"></span>Cotiza <b>Rápido</b></div>
+        <h1>Cotizaciones, boletas y facturas en un minuto.</h1>
+        <p>Listas para enviar por WhatsApp, con tu logo y el total en letras.</p>
+        <ol class="flow"><li><b>Cotiza</b><span>Agrega conceptos y el total se calcula con IGV.</span></li>
+          <li><b>Envía</b><span>PDF por WhatsApp en un toque.</span></li>
+          <li><b>Factura</b><span>Convierte la cotización aceptada en boleta o factura.</span></li></ol>
+      </section>
+      <section class="authbox">
+        <form class="panel" id="authForm">
+          <h2>${authMode === "in" ? "Entra a tu cuenta" : "Crea tu cuenta"}</h2>
+          <div class="seg full" role="group" aria-label="Acceso"><button type="button" data-auth="in" aria-pressed="${authMode === "in"}">Entrar</button><button type="button" data-auth="up" aria-pressed="${authMode === "up"}">Crear cuenta</button></div>
+          <label>Correo<input id="aEmail" type="email" autocomplete="email" required placeholder="tu@correo.com"></label>
+          <label>Contraseña<input id="aPass" type="password" autocomplete="${authMode === "in" ? "current-password" : "new-password"}" minlength="6" required placeholder="Mínimo 6 caracteres"></label>
+          <button class="btn pri block" type="submit" id="aGo">${authMode === "in" ? "Entrar" : "Crear cuenta"}</button>
+          <p class="err" id="aErr" hidden></p>
+        </form>
+        <div class="or"><span>o</span></div>
+        <button class="btn block" data-act="demo">Probar sin cuenta${ic("arrow")}</button>
+        <p class="note center">La demo guarda los datos solo en este dispositivo.</p>
+      </section></div>`;
   }
 
   /* ---------- documentos ---------- */
   function vDocs() {
     const mo = today().slice(0, 7);
     const comp = S.docs.filter((d) => d.type !== "COT" && locked(d));
-    const pend = comp.filter((d) => d.status !== "pagada").reduce((a, d) => a + calc(d).total, 0);
+    const pendDocs = comp.filter((d) => d.status !== "pagada");
+    const pend = pendDocs.reduce((a, d) => a + calc(d).total, 0);
     const paid = comp.filter((d) => d.status === "pagada" && (d.paidOn || d.date).slice(0, 7) === mo).reduce((a, d) => a + calc(d).total, 0);
     const open = S.docs.filter((d) => d.type === "COT" && !["aceptada", "rechazada"].includes(d.status));
     const q = query.toLowerCase();
     const rows = S.docs.filter((d) => filter === "all" || d.type === filter || (filter === "CPE" && d.type !== "COT"))
       .filter((d) => !q || (docNum(d) + " " + ((client(d.client) || {}).name || "")).toLowerCase().includes(q))
       .sort((a, b) => (b.date + String(b.ts)).localeCompare(a.date + String(a.ts)));
-    const setup = !digits(S.settings.ruc) ? `<div class="banner">Completa el RUC y los datos de tu negocio en <b>Mi negocio</b> para emitir boletas y facturas.</div>` : "";
-    return `<h1>Tus documentos</h1>${setup}
-    ${S.sample ? `<p class="note">Datos de ejemplo. Bórralos en Mi negocio cuando empieces con los tuyos.</p>` : ""}
-    <div class="grid kpis">
-      <div class="card kpi hot"><b>${money(pend)}</b><span>Por cobrar</span></div>
-      <div class="card kpi"><b>${money(paid)}</b><span>Cobrado este mes</span></div>
-      <div class="card kpi"><b>${open.length}</b><span>Cotizaciones abiertas · ${money(open.reduce((a, d) => a + calc(d).total, 0))}</span></div>
+    const setup = !digits(S.settings.ruc) ? `<div class="banner"><div><b>Completa los datos de tu negocio</b><span>Necesitas tu RUC para emitir boletas y facturas.</span></div><button class="btn sm" data-v="settings">Ir a Mi negocio${ic("arrow")}</button></div>` : "";
+    const cnt = (k) => S.docs.filter((d) => k === "all" || d.type === k || (k === "CPE" && d.type !== "COT")).length;
+    return `<div class="head"><h1>Documentos</h1></div>${setup}
+    ${S.sample ? `<p class="note">Estás viendo datos de ejemplo. Bórralos en Mi negocio cuando empieces con los tuyos.</p>` : ""}
+    <div class="stats">
+      <div class="stat hot"><span>Por cobrar</span><b>${money(pend)}</b><small>${pendDocs.length} comprobante${pendDocs.length === 1 ? "" : "s"} sin pagar</small></div>
+      <div class="stat"><span>Cobrado este mes</span><b>${money(paid)}</b><small>${new Date().toLocaleDateString("es-PE", { month: "long" })}</small></div>
+      <div class="stat"><span>Cotizaciones abiertas</span><b>${open.length}</b><small>${money(open.reduce((a, d) => a + calc(d).total, 0))} en total</small></div>
     </div>
     <div class="tools">
-      <div class="seg" role="group" aria-label="Filtrar">${[["all", "Todos"], ["COT", "Cotizaciones"], ["CPE", "Boletas y facturas"]].map(([k, l]) => `<button data-f="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>
-      <input id="q" type="search" placeholder="Buscar cliente o número" value="${esc(query)}" style="flex:1;min-width:180px" aria-label="Buscar">
+      <div class="tabs" role="group" aria-label="Filtrar">${[["all", "Todos"], ["COT", "Cotizaciones"], ["CPE", "Boletas y facturas"]].map(([k, l]) => `<button data-f="${k}" aria-pressed="${filter === k}">${l}<span>${cnt(k)}</span></button>`).join("")}</div>
+      <label class="search">${ic("search")}<input id="q" type="search" placeholder="Buscar cliente o número" value="${esc(query)}" aria-label="Buscar"></label>
     </div>
-    <div class="list">${rows.length ? rows.map((d) => {
+    <div class="table">${rows.length ? `<div class="thead" aria-hidden="true"><span>Cliente</span><span>Documento</span><span>Fecha</span><span>Estado</span><span class="r">Total</span></div>` + rows.map((d) => {
       const c = client(d.client), st = statusOf(d);
-      const sun = d.type === "COT" ? "" : `<span class="pill ${d.sunatEstado}">${d.sunatEstado === "no_enviado" ? "sin emitir" : d.sunatEstado}</span>`;
-      return `<button class="row" data-open="${d.id}"><div><div class="t">${esc(c ? c.name : "Sin cliente")}</div>
-        <div class="s">${LABEL[d.type]} ${esc(docNum(d))} · ${fdate(d.date)}<span class="pill ${st}">${esc(st)}</span>${sun}</div></div>
-        <div class="amt">${money(calc(d).total)}</div></button>`;
-    }).join("") : `<div class="empty">No hay documentos todavía. Crea tu primera cotización con el botón naranja.</div>`}</div>`;
+      const sun = d.type === "COT" ? "" : pill(d.sunatEstado, SUNLABEL[d.sunatEstado]);
+      return `<button class="trow" data-open="${d.id}">
+        <span class="c1"><span class="t">${esc(c ? c.name : d.type === "BOL" ? "Clientes varios" : "Sin cliente")}</span></span>
+        <span class="c2"><span class="type ${d.type}">${LABEL[d.type]}</span><span class="num">${esc(docNum(d))}</span></span>
+        <span class="c3">${fdate(d.date)}</span>
+        <span class="c4">${pill(st, STLABEL[st])}${sun}</span>
+        <span class="c5 amt">${money(calc(d).total)}</span></button>`;
+    }).join("") : q || filter !== "all" ? `<div class="empty"><b>Sin resultados</b><span>No hay documentos que coincidan con tu búsqueda.</span></div>`
+      : `<div class="empty"><b>Aún no tienes documentos</b><span>Crea tu primera cotización y envíala por WhatsApp en un minuto.</span><button class="btn pri" data-new="COT">${ic("plus")}Nueva cotización</button></div>`}</div>`;
   }
-
   async function newDoc(type, from) {
     const st = S.settings, t = today();
     const serie = type === "COT" ? "COT" : type === "FAC" ? st.serieF : st.serieB;
@@ -115,50 +138,60 @@
   /* ---------- editor ---------- */
   function vEdit() {
     const d = S.docs.find((x) => x.id === cur); if (!d) { view = "docs"; return vDocs(); }
-    const st = S.settings, L = locked(d), dis = L ? "disabled" : "";
+    const L = locked(d), dis = L ? "disabled" : "";
     const statuses = d.type === "COT" ? ["borrador", "enviada", "aceptada", "rechazada"] : ["borrador", "enviada", "pagada"];
     const ref = d.ref && S.docs.find((x) => x.id === d.ref);
     const cl = client(d.client);
-    return `<button class="back" data-go="docs">← Documentos</button>
-    <h1>${LABEL[d.type]} ${esc(docNum(d))}</h1>
-    ${ref ? `<p class="note">Creada a partir de ${esc(docNum(ref))}</p>` : ""}
-    ${L ? `<p class="note">Comprobante emitido: ya no se puede modificar. Para corregirlo se emite una nota de crédito (próximamente).</p>` : ""}
-    <div class="ed"><div class="grid">
-      <div class="card grid f2">
-        <label>Cliente<select id="eClient" data-k="client" ${dis}><option value="">${d.type === "BOL" ? "Clientes varios" : "Elige un cliente…"}</option>
+    return `<button class="back" data-go="docs">${ic("back")}Documentos</button>
+    <div class="head edhead"><div><span class="type ${d.type}">${LABEL[d.type]}</span><h1>${esc(docNum(d))}</h1>
+      ${ref ? `<p class="note">Creada a partir de ${esc(docNum(ref))}</p>` : ""}</div>
+      <label class="stsel">Estado${d.type === "COT" ? "" : " de pago"}<select id="eStatus" data-k="status">${statuses.map((s) => `<option value="${s}" ${s === d.status ? "selected" : ""}>${STLABEL[s]}</option>`).join("")}</select></label></div>
+    ${L ? `<div class="banner info"><div><b>Comprobante emitido</b><span>Ya no se puede modificar. Para corregirlo se emite una nota de crédito (próximamente).</span></div></div>` : ""}
+    <div class="ed"><div class="edmain">
+      <section class="panel">
+        <h2>Cliente y fechas</h2>
+        <div class="f2">
+        <label class="span2">Cliente<select id="eClient" data-k="client" ${dis}><option value="">${d.type === "BOL" ? "Clientes varios" : "Elige un cliente…"}</option>
           ${S.clients.map((c) => `<option value="${c.id}" ${c.id === d.client ? "selected" : ""}>${esc(c.name)}${c.numDoc ? " · " + esc(DOC_LABEL[c.tipoDoc]) + " " + esc(c.numDoc) : ""}</option>`).join("")}
           <option value="__new">+ Nuevo cliente</option></select></label>
-        <label>Estado${d.type === "COT" ? "" : " de pago"}<select id="eStatus" data-k="status">${statuses.map((s) => `<option ${s === d.status ? "selected" : ""}>${s}</option>`).join("")}</select></label>
-        <label>Fecha<input id="eDate" type="date" data-k="date" value="${esc(d.date)}" ${dis}></label>
-        <label>${d.type === "COT" ? "Válida hasta" : "Vencimiento"}<input id="eUntil" type="date" data-k="until" value="${esc(d.until || "")}" ${dis}></label>
-        <div id="newCli" class="grid f2" hidden style="grid-column:1/-1">
-          <label>Nombre o razón social<input id="ncName"></label>
+        <div id="newCli" class="f2 newcli span2" hidden>
+          <label class="span2">Nombre o razón social<input id="ncName"></label>
           <label>Documento<select id="ncTipo">${["DNI", "RUC", "CE", "-"].map((t) => `<option value="${t}" ${(d.type === "FAC" ? "RUC" : "DNI") === t ? "selected" : ""}>${t === "-" ? "Sin documento" : t}</option>`).join("")}</select></label>
           <label>Número<input id="ncNum" inputmode="numeric"></label>
-          <label>WhatsApp<input id="ncPhone" inputmode="tel" placeholder="51 987 654 321"></label>
-          <button class="btn dark" id="ncAdd">Guardar cliente</button>
+          <label class="span2">WhatsApp<input id="ncPhone" inputmode="tel" placeholder="51 987 654 321"></label>
+          <div class="span2 row-acts"><button class="btn dark" id="ncAdd">Guardar cliente</button></div>
         </div>
-        ${d.type === "FAC" && cl && cl.tipoDoc !== "RUC" ? `<p class="err" style="grid-column:1/-1">La factura necesita un cliente con RUC. Para personas usa boleta.</p>` : ""}
-      </div>
-      <div class="card">
+        ${d.type === "FAC" && cl && cl.tipoDoc !== "RUC" ? `<p class="err span2">La factura necesita un cliente con RUC. Para personas usa boleta.</p>` : ""}
+        <label>Fecha<input id="eDate" type="date" data-k="date" value="${esc(d.date)}" ${dis}></label>
+        <label>${d.type === "COT" ? "Válida hasta" : "Vencimiento"}<input id="eUntil" type="date" data-k="until" value="${esc(d.until || "")}" ${dis}></label>
+        </div>
+      </section>
+      <section class="panel">
         <h2>Conceptos</h2>
-        <div class="it ih"><span>Descripción</span><span>Cant.</span><span>Precio${d.inc ? " (inc. IGV)" : ""}</span><span></span></div>
+        <div class="it ih"><span>Descripción</span><span>Cant.</span><span>Precio${d.inc ? " (inc. IGV)" : ""}</span><span class="r">Importe</span><span></span></div>
         <div class="items">${d.items.map((it, i) => itemRow(it, i, dis)).join("")}</div>
         <datalist id="prods">${S.products.map((p) => `<option value="${esc(p.name)}"></option>`).join("")}</datalist>
-        ${L ? "" : `<div class="tools" style="margin:12px 0 0"><button class="btn" id="addItem">+ Agregar concepto</button></div>`}
-      </div>
-      <div class="card grid f2">
+        ${L ? "" : `<button class="additem" id="addItem">${ic("plus")}Agregar concepto</button>`}
+      </section>
+      <section class="panel">
+        <h2>Condiciones</h2>
+        <div class="f2">
         <label>Descuento (%)<input id="eDisc" type="number" min="0" max="100" step="any" inputmode="decimal" data-k="disc" value="${esc(d.disc)}" ${dis}></label>
-        <label class="chk" style="align-self:end;min-height:44px"><input id="eInc" type="checkbox" data-k="inc" ${d.inc ? "checked" : ""} ${dis}> Los precios ya incluyen IGV</label>
-        <label style="grid-column:1/-1">Observaciones<textarea id="eNotes" data-k="notes" placeholder="Garantía, tiempo de entrega, condiciones…" ${dis}>${esc(d.notes)}</textarea></label>
-      </div>
+        <label class="chk"><input id="eInc" type="checkbox" data-k="inc" ${d.inc ? "checked" : ""} ${dis}> Los precios ya incluyen IGV</label>
+        <label class="span2">Observaciones<textarea id="eNotes" data-k="notes" placeholder="Garantía, tiempo de entrega, condiciones…" ${dis}>${esc(d.notes)}</textarea></label>
+        </div>
+      </section>
     </div>
-    <div class="side card">
-      <div class="sum" id="sum"></div><div class="letras" id="letras"></div>
-      ${sunatBox(d)}
+    <aside class="side">
+      <div class="slip">
+        <div class="sliphead"><span>${LABEL[d.type]}</span><b>${esc(docNum(d))}</b></div>
+        <div class="sum" id="sum"></div><div class="letras" id="letras"></div>
+        ${sunatBox(d)}
+      </div>
       <div class="acts">${actions(d)}</div>
       <p class="note" id="waHint"></p>
-    </div></div>`;
+    </aside></div>
+    <div class="mbar"><div><span>Total</span><b id="mTotal"></b></div>${mainAction(d)}</div>`;
   }
   function sunatBox(d) {
     if (d.type === "COT" || !d.sunat) return "";
@@ -167,22 +200,29 @@
     const title = { simulado: "Emitido en modo simulado", aceptado: "Aceptado por SUNAT", pendiente: "Enviado, esperando respuesta de SUNAT", error: "No se pudo emitir", rechazado: "Rechazado por SUNAT" }[d.sunatEstado] || d.sunatEstado;
     const links = [["pdf", "PDF oficial"], ["xml", "XML"], ["cdr", "CDR"]].filter(([k]) => s[k] && /^https:\/\//.test(s[k]))
       .map(([k, l]) => `<a href="${esc(s[k])}" target="_blank" rel="noopener">${l}</a>`).join(" · ");
-    return `<div class="sunat ${cls}"><b>${esc(title)}</b><br>${esc(s.descripcion || s.error || "")}${links ? "<br>" + links : ""}</div>`;
+    return `<div class="sunat ${cls}"><b>${esc(title)}</b><span>${esc(s.descripcion || s.error || "")}</span>${links ? `<span>${links}</span>` : ""}</div>`;
+  }
+  // Acción principal de cada documento (se repite en la barra inferior del móvil).
+  function mainAction(d) {
+    const L = locked(d), sim = S.settings.sunatModo === "simulado" || store.mode === "local";
+    if (d.type !== "COT" && !L) return `<button class="btn pri" data-proxy="aEmit" ${busy ? "disabled" : ""}>${ic("send")}${busy ? "Emitiendo…" : sim ? "Emitir (simulado)" : "Emitir a SUNAT"}</button>`;
+    return `<button class="btn wa" data-proxy="aWa">${ic("wa")}Enviar</button>`;
   }
   function actions(d) {
     const L = locked(d), sim = S.settings.sunatModo === "simulado" || store.mode === "local";
     const a = [];
     if (d.type === "COT") {
-      a.push(`<button class="btn wa" id="aWa">Enviar por WhatsApp</button>`, `<button class="btn dark" id="aPdf">Descargar PDF</button>`,
-        `<button class="btn pri" data-conv="BOL">Hacer boleta</button>`, `<button class="btn pri" data-conv="FAC">Hacer factura</button>`,
-        `<button class="btn" id="aDup">Duplicar</button>`, `<button class="btn del" id="aDel">Eliminar</button>`);
+      a.push(`<button class="btn wa block" id="aWa">${ic("wa")}Enviar por WhatsApp</button>`,
+        `<div class="pair"><button class="btn" id="aPdf">${ic("dl")}PDF</button><button class="btn" id="aDup">${ic("copy")}Duplicar</button></div>`,
+        `<div class="conv"><span>¿La aceptaron? Conviértela en</span><div class="pair"><button class="btn dark" data-conv="BOL">Boleta</button><button class="btn dark" data-conv="FAC">Factura</button></div></div>`,
+        `<button class="linkbtn danger" id="aDel">${ic("trash")}Eliminar cotización</button>`);
     } else if (!L) {
-      a.push(`<button class="btn pri" id="aEmit" ${busy ? "disabled" : ""}>${busy ? "Emitiendo…" : sim ? "Emitir (modo simulado)" : "Emitir a SUNAT"}</button>`,
-        `<button class="btn dark" id="aPdf">Vista previa PDF</button>`, `<button class="btn del" id="aDel">Eliminar borrador</button>`);
+      a.push(`<button class="btn pri block" id="aEmit" ${busy ? "disabled" : ""}>${ic("send")}${busy ? "Emitiendo…" : sim ? "Emitir (modo simulado)" : "Emitir a SUNAT"}</button>`,
+        `<button class="btn block" id="aPdf">${ic("dl")}Vista previa PDF</button>`, `<button class="linkbtn danger" id="aDel">${ic("trash")}Eliminar borrador</button>`);
     } else {
-      a.push(`<button class="btn wa" id="aWa">Enviar por WhatsApp</button>`, `<button class="btn dark" id="aPdf">Descargar PDF</button>`);
-      if (d.status !== "pagada") a.push(`<button class="btn pri" id="aPaid">Marcar como pagada</button>`);
-      a.push(`<button class="btn" id="aDup">Duplicar como borrador</button>`);
+      a.push(`<button class="btn wa block" id="aWa">${ic("wa")}Enviar por WhatsApp</button>`);
+      if (d.status !== "pagada") a.push(`<button class="btn pri block" id="aPaid">${ic("check")}Marcar como pagada</button>`);
+      a.push(`<div class="pair"><button class="btn" id="aPdf">${ic("dl")}PDF</button><button class="btn" id="aDup">${ic("copy")}Duplicar</button></div>`);
     }
     return a.join("");
   }
@@ -191,23 +231,23 @@
       <input id="d${i}" list="prods" data-f="d" value="${esc(it.d)}" placeholder="Ej. Mantenimiento" aria-label="Descripción" ${dis}>
       <input id="q${i}" type="number" min="0" step="any" inputmode="decimal" data-f="q" value="${esc(it.q)}" placeholder="Cant." aria-label="Cantidad" ${dis}>
       <input id="p${i}" type="number" min="0" step="any" inputmode="decimal" data-f="p" value="${esc(it.p)}" placeholder="Precio" aria-label="Precio" ${dis}>
-      ${dis ? "<span></span>" : `<button class="x" data-rm="${i}" aria-label="Quitar concepto">×</button>`}
-      <div class="tot" id="t${i}"></div></div>`;
+      <div class="tot" id="t${i}"></div>
+      ${dis ? "<span></span>" : `<button class="x" data-rm="${i}" aria-label="Quitar concepto">${ic("x")}</button>`}</div>`;
   }
   function paintTotals() {
     const d = S.docs.find((x) => x.id === cur); if (!d) return;
     const t = calc(d);
-    d.items.forEach((it, i) => { const e = $("#t" + i); if (e) e.textContent = +it.q && +it.p ? money(+it.q * +it.p) : ""; });
+    d.items.forEach((it, i) => { const e = $("#t" + i); if (e) e.textContent = +it.q && +it.p ? money(+it.q * +it.p) : "—"; });
     $("#sum").innerHTML = `
       ${t.desc ? `<div><span>Descuento ${esc(d.disc)}%</span><span>−${money(t.desc)}</span></div>` : ""}
       <div><span>${t.exonerada ? "Op. exonerada" : "Op. gravada"}</span><span>${money(t.exonerada || t.gravada)}</span></div>
       <div><span>IGV ${d.afecto ? esc(d.igvRate) : 0}%</span><span>${money(t.igv)}</span></div>
       <div class="big"><span>Total</span><span>${money(t.total)}</span></div>`;
     $("#letras").textContent = "Son: " + CR.letras(t.total).toLowerCase();
+    const mt = $("#mTotal"); if (mt) mt.textContent = money(t.total);
     const cl = client(d.client);
-    $("#waHint").textContent = !cl ? (d.type === "BOL" ? "" : "Elige un cliente.") : !digits(cl.phone) ? "Este cliente no tiene WhatsApp guardado." : "";
+    $("#waHint").textContent = !cl ? (d.type === "BOL" ? "" : "Elige un cliente para poder enviarlo.") : !digits(cl.phone) ? "Este cliente no tiene WhatsApp guardado." : "";
   }
-
   /* ---------- PDF y WhatsApp ---------- */
   async function savePdf(d) {
     if (!window.jspdf) { toast("No se pudo cargar el generador de PDF. Revisa tu conexión."); return null; }
@@ -246,71 +286,73 @@
 
   /* ---------- clientes y productos ---------- */
   function vClients() {
-    return `<h1>Clientes</h1>
-    <form class="card grid f2" id="cForm" style="margin-bottom:16px">
+    return `<div class="head"><h1>Clientes</h1><button class="btn pri" data-act="formNew" data-form="cForm">${ic("plus")}Nuevo cliente</button></div>
+    <form class="panel formcard" id="cForm" hidden>
+      <h2 id="cTitle">Nuevo cliente</h2>
       <input type="hidden" id="cId">
-      <label>Nombre o razón social<input id="cName" required></label>
+      <div class="f2">
+      <label class="span2">Nombre o razón social<input id="cName" required></label>
       <label>Documento<select id="cTipo">${["DNI", "RUC", "CE", "-"].map((t) => `<option value="${t}">${t === "-" ? "Sin documento" : t}</option>`).join("")}</select></label>
       <label>Número de documento<input id="cNum" inputmode="numeric"></label>
       <label>WhatsApp (con código de país)<input id="cPhone" inputmode="tel" placeholder="51 987 654 321"></label>
       <label>Correo<input id="cEmail" type="email"></label>
-      <label>Dirección<input id="cAddr"></label>
-      <div style="align-self:end;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit" id="cSave">Agregar cliente</button><button class="btn" type="button" id="cCancel" hidden>Cancelar</button></div>
+      <label class="span2">Dirección<input id="cAddr"></label>
+      </div>
+      <div class="row-acts"><button class="btn pri" type="submit" id="cSave">Agregar cliente</button><button class="btn" type="button" id="cCancel">Cancelar</button></div>
     </form>
-    <div class="list">${S.clients.length ? S.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map((c) => {
+    <div class="table">${S.clients.length ? `<div class="thead cols3" aria-hidden="true"><span>Nombre</span><span>Documento</span><span>WhatsApp</span><span class="r">Documentos</span></div>` + S.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map((c) => {
       const n = S.docs.filter((d) => d.client === c.id).length;
-      return `<button class="row" data-ec="${c.id}"><div><div class="t">${esc(c.name)}</div><div class="s">${c.numDoc ? esc(DOC_LABEL[c.tipoDoc]) + " " + esc(c.numDoc) + " · " : ""}${esc(c.phone || "Sin teléfono")} · ${n} documento${n === 1 ? "" : "s"}</div></div><div class="s">Editar</div></button>`;
-    }).join("") : '<div class="empty">Aún no tienes clientes.</div>'}</div>`;
+      return `<button class="trow cols3" data-ec="${c.id}"><span class="c1"><span class="avatar" aria-hidden="true">${esc((c.name.trim()[0] || "?").toUpperCase())}</span><span class="t">${esc(c.name)}</span></span>
+        <span class="c2 s">${c.numDoc ? esc(DOC_LABEL[c.tipoDoc]) + " " + esc(c.numDoc) : "Sin documento"}</span>
+        <span class="c3 s">${esc(c.phone || "Sin WhatsApp")}</span><span class="c5 r s">${n} doc${n === 1 ? "" : "s"}</span></button>`;
+    }).join("") : `<div class="empty"><b>Aún no tienes clientes</b><span>Guárdalos para elegirlos al cotizar y enviarles por WhatsApp sin escribir el número.</span><button class="btn pri" data-act="formNew" data-form="cForm">${ic("plus")}Nuevo cliente</button></div>`}</div>`;
   }
   function vProducts() {
-    return `<h1>Productos y servicios</h1>
-    <p class="note">Aparecen como sugerencias al escribir un concepto, con su precio.</p>
-    <form class="card grid f2" id="pForm" style="margin-bottom:16px">
+    return `<div class="head"><div><h1>Productos y servicios</h1><p class="note">Aparecen como sugerencias al escribir un concepto, con su precio.</p></div><button class="btn pri" data-act="formNew" data-form="pForm">${ic("plus")}Nuevo</button></div>
+    <form class="panel formcard" id="pForm" hidden>
+      <h2 id="pTitle">Nuevo producto o servicio</h2>
       <input type="hidden" id="pId">
-      <label>Nombre<input id="pName" required></label>
+      <div class="f2">
+      <label class="span2">Nombre<input id="pName" required></label>
       <label>Precio${S.settings.inc ? " (incluye IGV)" : " (sin IGV)"}<input id="pPrice" type="number" min="0" step="any" inputmode="decimal" required></label>
       <label>Tipo<select id="pUnit"><option value="ZZ">Servicio</option><option value="NIU">Producto (unidad)</option></select></label>
-      <div style="align-self:end;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit" id="pSave">Agregar</button><button class="btn" type="button" id="pCancel" hidden>Cancelar</button></div>
+      </div>
+      <div class="row-acts"><button class="btn pri" type="submit" id="pSave">Agregar</button><button class="btn" type="button" id="pCancel">Cancelar</button></div>
     </form>
-    <div class="list">${S.products.length ? S.products.slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<button class="row" data-ep="${p.id}"><div><div class="t">${esc(p.name)}</div><div class="s">${p.unit === "NIU" ? "Producto" : "Servicio"}</div></div><div class="amt">${money(p.price)}</div></button>`).join("") : '<div class="empty">Aún no tienes productos.</div>'}</div>`;
+    <div class="table">${S.products.length ? S.products.slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<button class="trow cols2" data-ep="${p.id}"><span class="c1"><span class="t">${esc(p.name)}</span></span><span class="c2"><span class="type ${p.unit === "NIU" ? "BOL" : "COT"}">${p.unit === "NIU" ? "Producto" : "Servicio"}</span></span><span class="c5 amt">${money(p.price)}</span></button>`).join("")
+      : `<div class="empty"><b>Aún no tienes productos</b><span>Guarda lo que vendes con su precio y cotiza más rápido.</span><button class="btn pri" data-act="formNew" data-form="pForm">${ic("plus")}Nuevo producto</button></div>`}</div>`;
   }
 
   /* ---------- mi negocio ---------- */
   function vSettings() {
     const s = S.settings, cloud = store.mode === "cloud";
     const f = (k, l, t = "text", x = "") => `<label>${l}<input id="s_${k}" data-s="${k}" type="${t}" value="${esc(s[k])}" ${x}></label>`;
-    return `<h1>Mi negocio</h1><div class="grid">
-    <div class="card grid f2">
-      <h2 style="grid-column:1/-1">Datos del emisor</h2>
+    const sec = (title, desc, body) => `<section class="setsec"><div class="sethd"><h2>${title}</h2><p class="note">${desc}</p></div><div class="panel f2">${body}</div></section>`;
+    return `<div class="head"><div><h1>Mi negocio</h1><p class="note">Los cambios se guardan solos.</p></div></div>
+    ${sec("Datos del emisor", "Aparecen en el encabezado de tus PDF.", `
       ${f("name", "Razón social o nombre")}${f("ruc", "RUC", "text", 'inputmode="numeric" maxlength="11"')}
-      ${f("phone", "Teléfono / WhatsApp", "tel")}${f("email", "Correo", "email")}${f("address", "Dirección fiscal")}
-      <label>Logo<input id="s_logo" type="file" accept="image/*">${s.logo ? `<img class="logoPrev" src="${esc(s.logo)}" alt="Logo actual">` : ""}</label>
-      ${f("color", "Color de marca", "color", 'style="padding:4px;height:44px"')}
-      ${s.logo ? `<div style="align-self:end"><button class="btn" id="rmLogo">Quitar logo</button></div>` : ""}
-    </div>
-    <div class="card grid f2">
-      <h2 style="grid-column:1/-1">Precios e IGV</h2>
+      ${f("phone", "Teléfono / WhatsApp", "tel")}${f("email", "Correo", "email")}
+      <label class="span2">Dirección fiscal<input id="s_address" data-s="address" value="${esc(s.address)}"></label>
+      <div class="logofield"><span class="lbl">Logo</span>${s.logo ? `<img class="logoPrev" src="${esc(s.logo)}" alt="Logo actual">` : `<span class="logoPh">Sin logo</span>`}
+        <label class="btn sm filebtn">${s.logo ? "Cambiar" : "Subir logo"}<input id="s_logo" type="file" accept="image/*"></label>${s.logo ? `<button class="linkbtn" id="rmLogo">Quitar</button>` : ""}</div>
+      <label>Color de marca<input id="s_color" data-s="color" type="color" value="${esc(s.color)}" class="color"></label>`)}
+    ${sec("Precios e IGV", "Valores por defecto para cada documento nuevo.", `
       ${f("igv", "IGV (%)", "number", 'min="0" step="any" inputmode="decimal"')}
-      <label class="chk" style="align-self:end;min-height:44px"><input id="s_afecto" data-s="afecto" type="checkbox" ${s.afecto ? "checked" : ""}> Mis ventas están afectas al IGV</label>
-      <label class="chk" style="min-height:44px"><input id="s_inc" data-s="inc" type="checkbox" ${s.inc ? "checked" : ""}> Mis precios ya incluyen IGV</label>
+      <div class="chks"><label class="chk"><input id="s_afecto" data-s="afecto" type="checkbox" ${s.afecto ? "checked" : ""}> Mis ventas están afectas al IGV</label>
+      <label class="chk"><input id="s_inc" data-s="inc" type="checkbox" ${s.inc ? "checked" : ""}> Mis precios ya incluyen IGV</label></div>
       ${f("validity", "Días de validez de cotizaciones", "number", 'min="1"')}${f("due", "Días para pagar comprobantes", "number", 'min="0"')}
-      <label style="grid-column:1/-1">Forma de pago<textarea id="s_pay" data-s="pay" placeholder="Yape, Plin, cuenta bancaria…">${esc(s.pay)}</textarea></label>
-      <label style="grid-column:1/-1">Pie de página<input id="s_foot" data-s="foot" value="${esc(s.foot)}"></label>
-    </div>
-    <div class="card grid f2">
-      <h2 style="grid-column:1/-1">Facturación electrónica (SUNAT)</h2>
+      <label class="span2">Forma de pago<textarea id="s_pay" data-s="pay" placeholder="Yape, Plin, cuenta bancaria…">${esc(s.pay)}</textarea></label>
+      <label class="span2">Pie de página<input id="s_foot" data-s="foot" value="${esc(s.foot)}"></label>`)}
+    ${sec("Facturación electrónica", "Series y conexión con SUNAT a través de tu proveedor OSE/PSE.", `
       ${f("serieF", "Serie de facturas", "text", 'maxlength="4" pattern="F[A-Z0-9]{3}"')}${f("serieB", "Serie de boletas", "text", 'maxlength="4" pattern="B[A-Z0-9]{3}"')}
-      <label>Modo de emisión<select id="s_sunatModo" data-s="sunatModo" ${cloud ? "" : "disabled"}>
+      <label class="span2">Modo de emisión<select id="s_sunatModo" data-s="sunatModo" ${cloud ? "" : "disabled"}>
         ${[["simulado", "Simulado (sin enviar a SUNAT)"], ["pruebas", "Pruebas con el proveedor"], ["produccion", "Producción (válido ante SUNAT)"]].map(([v, l]) => `<option value="${v}" ${s.sunatModo === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-      ${cloud ? `<p class="note" style="grid-column:1/-1">Para pruebas o producción, pega la ruta y el token que te da tu proveedor OSE/PSE (por ejemplo Nubefact). Se guardan en el servidor y no se vuelven a mostrar. <b id="credState"></b></p>
+      ${cloud ? `<p class="note span2">Para pruebas o producción, pega la ruta y el token que te da tu proveedor OSE/PSE (por ejemplo Nubefact). Se guardan en el servidor y no se vuelven a mostrar. <b id="credState"></b></p>
       <label>Ruta de la API<input id="credRuta" placeholder="https://api.nubefact.com/api/v1/…" autocomplete="off"></label>
       <label>Token<input id="credToken" type="password" autocomplete="off"></label>
-      <div><button class="btn dark" id="credSave">Guardar credenciales</button></div>`
-      : `<p class="note" style="grid-column:1/-1">En la demo sin cuenta todo se emite en modo simulado. Crea una cuenta para conectar tu proveedor.</p>`}
-    </div>
-    ${store.mode === "local" ? `<div class="card"><h2>Datos de la demo</h2><p class="note">Se guardan solo en este navegador.</p>
-      <div class="tools"><button class="btn del" id="bClear">Borrar todos los datos de la demo</button></div></div>` : ""}
-    </div>`;
+      <div class="span2 row-acts"><button class="btn dark" id="credSave">Guardar credenciales</button></div>`
+      : `<p class="note span2">En la demo sin cuenta todo se emite en modo simulado. Crea una cuenta para conectar tu proveedor.</p>`}`)}
+    ${store.mode === "local" ? sec("Datos de la demo", "Se guardan solo en este navegador.", `<div class="span2 row-acts"><button class="btn del" id="bClear">${ic("trash")}Borrar todos los datos de la demo</button></div>`) : ""}`;
   }
   function loadLogo(file) {
     const r = new FileReader();
@@ -330,16 +372,21 @@
 
   /* ---------- eventos ---------- */
   document.addEventListener("click", async (e) => {
-    const t = e.target.closest("button,[data-open],[data-go]"); if (!t) return;
+    const t = e.target.closest("button,[data-open],[data-go]");
+    if (!e.target.closest("#fabWrap")) { $("#fabMenu").hidden = true; $("#fab").setAttribute("aria-expanded", "false"); }
+    if (!t) return;
     try {
       if (t.dataset.act === "demo") return start(true);
       if (t.dataset.act === "logout") { await store.signOut(); store = null; S = null; return start(false); }
       if (t.dataset.auth) { authMode = t.dataset.auth; return render(); }
       if (t.dataset.v) return go(t.dataset.v);
       if (t.dataset.go) return go(t.dataset.go);
-      if (t.dataset.f && t.closest(".seg")) { filter = t.dataset.f; return render(); }
+      if (t.dataset.f && t.closest(".tabs")) { filter = t.dataset.f; return render(); }
       if (t.dataset.open) return go("edit", t.dataset.open);
-      if (t.id === "fab") return go("edit", (await newDoc("COT")).id);
+      if (t.id === "fab") { const m = $("#fabMenu"); m.hidden = !m.hidden; t.setAttribute("aria-expanded", String(!m.hidden)); return; }
+      if (t.dataset.new) return go("edit", (await newDoc(t.dataset.new)).id);
+      if (t.dataset.proxy) { const b = $("#" + t.dataset.proxy); if (b) b.click(); return; }
+      if (t.dataset.act === "formNew") { const f = $("#" + t.dataset.form); f.hidden = false; f.querySelector("input:not([type=hidden])").focus(); return; }
       const d = S && S.docs.find((x) => x.id === cur);
       if (view === "edit" && d) {
         if (t.id === "addItem") { d.items.push({ d: "", q: 1, p: "", u: "ZZ" }); store.saveDoc(d, fail); render(); $("#d" + (d.items.length - 1)).focus(); return; }
@@ -377,8 +424,8 @@
       if (t.dataset.ec) {
         const c = client(t.dataset.ec);
         $("#cId").value = c.id; $("#cName").value = c.name; $("#cTipo").value = c.tipoDoc; $("#cNum").value = c.numDoc; $("#cPhone").value = c.phone; $("#cEmail").value = c.email; $("#cAddr").value = c.address;
-        $("#cSave").textContent = "Guardar cambios"; $("#cCancel").hidden = false;
-        if (!$("#cDel")) $("#cCancel").insertAdjacentHTML("afterend", '<button class="btn del" type="button" id="cDel">Eliminar</button>');
+        $("#cForm").hidden = false; $("#cTitle").textContent = "Editar cliente"; $("#cSave").textContent = "Guardar cambios";
+        if (!$("#cDel")) $("#cCancel").insertAdjacentHTML("afterend", '<button class="linkbtn danger push" type="button" id="cDel">Eliminar cliente</button>');
         window.scrollTo(0, 0); return $("#cName").focus();
       }
       if (t.id === "cCancel" || t.id === "pCancel") return render();
@@ -390,8 +437,8 @@
       if (t.dataset.ep) {
         const p = S.products.find((x) => x.id === t.dataset.ep);
         $("#pId").value = p.id; $("#pName").value = p.name; $("#pPrice").value = p.price; $("#pUnit").value = p.unit || "ZZ";
-        $("#pSave").textContent = "Guardar"; $("#pCancel").hidden = false;
-        if (!$("#pDel")) $("#pCancel").insertAdjacentHTML("afterend", '<button class="btn del" type="button" id="pDel">Eliminar</button>');
+        $("#pForm").hidden = false; $("#pTitle").textContent = "Editar producto o servicio"; $("#pSave").textContent = "Guardar";
+        if (!$("#pDel")) $("#pCancel").insertAdjacentHTML("afterend", '<button class="linkbtn danger push" type="button" id="pDel">Eliminar</button>');
         return window.scrollTo(0, 0);
       }
       if (t.id === "pDel") { const id = $("#pId").value; await store.deleteProduct(id); S.products = S.products.filter((p) => p.id !== id); return render(); }
