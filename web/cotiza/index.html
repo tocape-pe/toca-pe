@@ -2,28 +2,62 @@
 <html lang="es-PE">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cotiza Rápido</title>
 <meta name="description" content="Cotizaciones, boletas y facturas electrónicas en un minuto, listas para enviar por WhatsApp.">
-<meta name="theme-color" content="#141517">
+<meta name="theme-color" content="#1C2533">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-<header><div class="bar">
-  <div class="logo"><i></i>Cotiza Rápido</div>
-  <nav id="nav" hidden>
-    <button data-v="docs">Documentos</button>
-    <button data-v="clients">Clientes</button>
-    <button data-v="products">Productos</button>
-    <button data-v="settings">Mi negocio</button>
-  </nav>
-  <div class="chip" id="who"></div>
-</div></header>
-<main id="main"><p class="note">Cargando…</p></main>
-<button class="btn pri fab" id="fab" hidden>+ Nueva cotización</button>
-<dialog id="dlg"><p id="dlgMsg"></p><div class="tools" style="justify-content:flex-end;margin:0"><button class="btn" id="dlgNo">Cancelar</button><button class="btn pri" id="dlgYes">Aceptar</button></div></dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9.5V20h16V9.5M3 4h18l-1.5 5.5a2.5 2.5 0 0 1-4.8 0 2.5 2.5 0 0 1-5.4 0 2.5 2.5 0 0 1-4.8 0z"/><path d="M10 20v-5h4v5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-wa" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2z"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+  <aside class="rail">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Cotiza <b>Rápido</b></div>
+    <div class="newwrap" id="newWrap" hidden>
+      <button class="btn pri block" data-new="COT"><svg class="ic"><use href="#i-plus"/></svg>Nueva cotización</button>
+      <div class="newalt"><button data-new="BOL">Boleta</button><button data-new="FAC">Factura</button></div>
+    </div>
+    <nav id="nav" hidden aria-label="Secciones">
+      <button data-v="docs"><svg class="ic"><use href="#i-doc"/></svg><span>Documentos</span></button>
+      <button data-v="clients"><svg class="ic"><use href="#i-users"/></svg><span>Clientes</span></button>
+      <button data-v="products"><svg class="ic"><use href="#i-box"/></svg><span>Productos</span></button>
+      <button data-v="settings"><svg class="ic"><use href="#i-store"/></svg><span>Mi negocio</span></button>
+    </nav>
+    <div class="who" id="who"></div>
+  </aside>
+  <main id="main"><p class="note pad">Cargando…</p></main>
+</div>
+<div class="fabwrap" id="fabWrap" hidden>
+  <div class="fabmenu" id="fabMenu" hidden>
+    <button data-new="FAC">Nueva factura</button>
+    <button data-new="BOL">Nueva boleta</button>
+    <button data-new="COT">Nueva cotización</button>
+  </div>
+  <button class="fab" id="fab" aria-label="Crear documento" aria-expanded="false"><svg class="ic"><use href="#i-plus"/></svg></button>
+</div>
+<dialog id="dlg"><p id="dlgMsg"></p><div class="dlgacts"><button class="btn" id="dlgNo">Cancelar</button><button class="btn pri" id="dlgYes">Aceptar</button></div></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
