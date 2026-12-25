@@ -30,6 +30,10 @@ jobs:
           mkdir -p web/cartelera/imagenes
           cp _origen/index.html web/cartelera/
           cp -r _origen/marca web/cartelera/marca
+          # páginas propias de películas, cines y ciudades (para Google) y su mapa del sitio
+          for x in sitemap.xml paginas pelicula cine ciudad cines estrenos; do
+            if [ -e "_origen/$x" ]; then cp -r "_origen/$x" "web/cartelera/$x"; fi
+          done
           find _origen/imagenes -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -exec cp {} web/cartelera/imagenes/ \;
           rm -rf _origen
           if git status --porcelain -- web/cartelera | grep -q .; then

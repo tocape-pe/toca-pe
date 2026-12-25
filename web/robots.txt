@@ -3,3 +3,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://toca.pe/sitemap.xml
+Sitemap: https://toca.pe/cartelera/sitemap.xml
