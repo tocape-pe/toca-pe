@@ -1,0 +1,49 @@
+name: Sincronizar cartelera
+# Copia a web/cartelera la página de ZandrFox7/cartelera-lima (main), donde se hace
+# y se actualizan los horarios, y publica el sitio si hubo cambios. Solo toca web/cartelera.
+on:
+  schedule:
+    - cron: "12,27,42,57 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: sincronizar-cartelera
+  cancel-in-progress: false
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ZandrFox7/cartelera-lima
+          ref: main
+          path: _origen
+      - name: Copiar la página
+        id: copiar
+        run: |
+          test -s _origen/index.html || { echo "Origen sin index.html, no se toca nada"; exit 1; }
+          echo "sha=$(git -C _origen rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          rm -rf web/cartelera
+          mkdir -p web/cartelera/imagenes
+          cp _origen/index.html web/cartelera/
+          cp -r _origen/marca web/cartelera/marca
+          find _origen/imagenes -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -exec cp {} web/cartelera/imagenes/ \;
+          rm -rf _origen
+          if git status --porcelain -- web/cartelera | grep -q .; then
+            echo "cambios=si" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Guardar y publicar
+        if: steps.copiar.outputs.cambios == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A web/cartelera
+          git commit -m "Cartelera: sincronizar con ZandrFox7/cartelera-lima (${{ steps.copiar.outputs.sha }})"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run pages.yml --ref main
