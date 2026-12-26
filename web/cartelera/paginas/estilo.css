@@ -38,3 +38,5 @@ dl{display:flex;flex-wrap:wrap;gap:14px 34px;margin-top:22px}dt{font-size:14px;c
 footer{padding:48px var(--lado);background:var(--negro);color:#c8bab1;font-size:15px}footer h2{font:600 16px/1.3 Onest,system-ui;text-transform:none;letter-spacing:0;color:#fbf7f4;margin-bottom:8px}footer p{margin-top:22px;max-width:80ch}footer a:hover{color:#ff7a4a}
 .fichas{display:flex;flex-wrap:wrap;gap:0 20px}.fichas a{display:inline-flex;align-items:center;min-height:38px;text-decoration:none}
 @media(max-width:640px){.ficha{grid-template-columns:1fr}.ficha>.afi{width:min(56%,230px)}.filas>li{grid-template-columns:1fr}header nav{gap:20px}}
+/* El menú queda siempre a mano, igual que en la página principal */
+@media(min-width:821px){html{scroll-padding-top:96px}header{position:sticky;top:0;z-index:5;padding-block:12px;background:var(--sala);box-shadow:0 1px 0 var(--linea)}}
