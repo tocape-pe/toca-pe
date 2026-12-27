@@ -1,0 +1,281 @@
+// Modelo: carga los animales y los filtra. No toca la página.
+const plano = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// Palabras del buscador que piden un dato de la ficha: "gato" son los gatos,
+// no los perros cuya descripción habla de gatos.
+const TERMINOS = {
+  especie: {
+    perro: 'perro perros perra perras perrito perritos perrita perritas can canes',
+    gato: 'gato gatos gata gatas gatito gatitos gatita gatitas michi michis',
+  },
+  edad: { 'menos-1': 'cachorro cachorros cachorra cachorras cachorrito cachorritos cachorrita cachorritas' },
+  sexo: { Hembra: 'hembra hembras', Macho: 'macho machos' },
+  tamano: {
+    pequeño: 'pequeno pequenos pequena pequenas chico chicos chica chicas',
+    mediano: 'mediano medianos mediana medianas',
+    grande: 'grande grandes',
+  },
+};
+const SIGNIFICADO = new Map(Object.entries(TERMINOS).flatMap(([campo, valores]) =>
+  Object.entries(valores).flatMap(([valor, palabras]) => palabras.split(' ').map(p => [p, { campo, valor }]))));
+const CAMPOS = ['especie', 'edad', 'tamano', 'sexo', 'ciudad', 'fuente'];
+const SIN_PESO = new Set('a al con de del el en la las lo los o para por que tamano un una y'.split(' '));
+const palabras = t => plano(t).split(/[^a-z0-9]+/).filter(Boolean);
+// Con un espacio delante de cada palabra, " ana" encuentra "Ana" y no "mañana".
+const indice = textos => ` ${palabras(textos.flat().join(' ')).join(' ')}`;
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'se', 'oct', 'nov', 'dic'];
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+// Edad en años, para filtrar, y como se le muestra a la persona. Si la fuente solo da el
+// nacimiento, se calcula y se escribe "unos 3 años"; null si no publica ninguno de los dos.
+function calcularEdad({ edad_publicada, nacimiento }, hoy) {
+  const [, numero, unidad] = plano(edad_publicada).match(/(\d+)\s*(ano|mes)/) || [];
+  if (numero) {
+    const aprox = /aprox/i.test(edad_publicada);
+    return {
+      anios: unidad === 'mes' ? numero / 12 : +numero,
+      texto: aprox ? `unos ${plural(+numero, unidad === 'mes' ? 'mes' : 'año', unidad === 'mes' ? 'meses' : 'años')}` : edad_publicada,
+    };
+  }
+  const fecha = plano(nacimiento), anio = +fecha.match(/20\d\d/)?.[0];
+  if (!anio) return null;
+  const mes = MESES.findIndex(m => new RegExp(`(^|[^a-z])${m}[a-z]*`).test(fecha));
+  const meses = Math.max(0, (hoy.getFullYear() - anio) * 12 + hoy.getMonth() - (mes < 0 ? 5 : mes));
+  if (meses < 12) {
+    return { anios: meses / 12, texto: mes < 0 ? 'menos de 1 año' : meses < 2 ? 'cerca de 1 mes' : `unos ${meses} meses` };
+  }
+  const anios = Math.floor(meses / 12);
+  return { anios, texto: anios === 1 ? 'cerca de 1 año' : `unos ${anios} años` };
+}
+
+const grupoDeEdad = edad => !edad ? 'sin-dato' : edad.anios < 1 ? 'menos-1' : edad.anios < 8 ? '1-7' : '8-mas';
+
+// Si solo se sabe el mes, se cuenta desde su último día.
+function esAntiguo({ publicado }, hoy) {
+  if (!publicado) return false;
+  const limite = new Date(hoy);
+  limite.setMonth(limite.getMonth() - 6);
+  return new Date(`${publicado.length === 7 ? `${publicado}-28` : publicado}T12:00:00`) < limite;
+}
+
+// Lo que la fuente publicó en un campo que se puede filtrar, siempre como lista.
+const datosDe = (a, campo) => [{ edad: a.grupoEdad, tamano: a.tamanos }[campo] ?? a[campo] ?? []].flat();
+const cumple = (a, campo, valor) => {
+  const datos = datosDe(a, campo);
+  return datos.length ? datos.includes(valor) : valor === 'sin-dato';
+};
+
+// Reparte las fuentes a lo largo de la lista, para que ningún albergue quede siempre al final.
+function intercalar(animales) {
+  const total = {}, vistos = {};
+  for (const a of animales) total[a.fuente] = (total[a.fuente] || 0) + 1;
+  return animales
+    .map(a => {
+      vistos[a.fuente] = (vistos[a.fuente] || 0) + 1;
+      return { a, orden: (vistos[a.fuente] - 0.5) / total[a.fuente] };
+    })
+    .sort((x, y) => x.orden - y.orden)
+    .map(x => x.a);
+}
+
+// Siluetas que salieron con un pedazo del fondo, una mano o una parte cortada. De ellos se usa la foto completa.
+const RECORTES_MALOS = new Set(['wuf:celeste', 'wuf:osita', 'wuf:negrita-2', 'wuf:patona']);
+
+// Cambia una vez al día, igual que los animales destacados.
+export const hoy = () => Math.floor(Date.now() / 864e5);
+
+// Cada fuente escribe el tamaño a su manera ("Chico", "Mediana", "Grande (XL)"): aquí se dice siempre igual.
+const tamanoDe = tamanos => tamanos?.length ? tamanos.join(' a ') : null;
+
+export class Animales {
+  lista = [];
+  actualizado = null;
+
+  async cargar(url = 'animales.json') {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const datos = await r.json();
+    this.actualizado = new Date(datos.actualizado);
+    const lista = intercalar(datos.animales.map(a => {
+      // Algunas fichas traen pegado el campo siguiente ("2019Sexo: Macho...").
+      const nacimiento = a.nacimiento?.split(/Sexo:|Tamaño:/)[0].trim();
+      const edad = calcularEdad({ ...a, nacimiento }, this.actualizado);
+      return {
+        ...a, nacimiento, edad, grupoEdad: grupoDeEdad(edad), tamano: tamanoDe(a.tamanos),
+        antiguo: esAntiguo(a, this.actualizado),
+        // En Wukta publican particulares y algunas fotos son afiches con su teléfono.
+        particular: a.fuente === 'Wukta',
+        recorte: RECORTES_MALOS.has(a.id) ? null : a.recorte,
+        buscarNombre: indice([a.nombre]),
+        buscar: indice([a.nombre, a.especie, a.sexo, a.tamanos, a.ciudad, a.fuente,
+          a.descripcion, a.personalidad, a.compatibilidad, a.salud]),
+      };
+    }));
+    // Los avisos de más de seis meses van siempre al final, también al filtrar.
+    this.lista = [...lista.filter(a => !a.antiguo), ...lista.filter(a => a.antiguo)];
+  }
+
+  fuentes() {
+    return [...new Set(this.lista.map(a => a.fuente))].sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  // Lo que se sabe de cada fuente, contado en los datos del día.
+  porFuente() {
+    return this.fuentes().map(fuente => {
+      const animales = this.lista.filter(a => a.fuente === fuente), especie = e => animales.filter(a => a.especie === e).length;
+      return {
+        fuente,
+        cuantos: animales.length,
+        perros: especie('perro'),
+        gatos: especie('gato'),
+        ciudades: [...new Set(animales.map(a => a.ciudad).filter(Boolean))],
+        particular: animales[0].particular,
+        sitio: new URL(animales[0].url).origin,
+        // Quien tiene silueta sale entero y centrado en su foto: es la cara del albergue en Inicio.
+        cara: animales.findLast(a => a.recorte) || animales.find(a => a.foto),
+        muestra: animales.filter(a => a.foto).slice(0, 3),
+      };
+    }).sort((a, b) => b.cuantos - a.cuantos);
+  }
+
+  ciudades() {
+    return [...new Set(this.lista.map(a => a.ciudad).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  // Cuántos animales quedarían con ese valor, sin tocar los demás filtros.
+  contar(filtros, campo, valor) {
+    return this.filtrar({ ...filtros, [campo]: valor }).length;
+  }
+
+  // Quien representa a un grupo en las búsquedas rápidas: de albergue y, si se puede, con silueta (sale entero en su foto).
+  ejemplo(filtros, campo, valor) {
+    const deAlbergue = f => this.filtrar({ ...f, [campo]: valor }).filter(a => a.foto && !a.particular);
+    const ahora = deAlbergue(filtros), grupo = ahora.length ? ahora : deAlbergue({});
+    const conSilueta = grupo.filter(a => a.recorte), lista = conSilueta.length ? conSilueta : grupo;
+    // Cada grupo empieza en otro lugar, para que no se repita el mismo animal en todos.
+    return lista[[...valor].reduce((t, l) => t + l.charCodeAt(0), 0) % lista.length];
+  }
+
+  ciudadesConMas(cantidad) {
+    const n = c => this.lista.filter(a => a.ciudad === c).length;
+    return this.ciudades().sort((a, b) => n(b) - n(a)).slice(0, cantidad);
+  }
+
+  buscarPorId(id) {
+    return this.lista.find(a => a.id === id);
+  }
+
+  // Animales que se ven fuera del listado: cambian cada día y son solo de albergues.
+  // Van primero los que tienen la silueta recortada; si faltan, se completa con fotos.
+  destacados(dia = hoy()) {
+    const girar = lista => lista.map((_, i) => lista[(dia * 3 + i) % lista.length]);
+    const aptos = this.lista.filter(a => a.foto && a.especie && a.edad && a.descripcion.length > 60 && !a.particular && !a.antiguo);
+    let quedan = [...girar(aptos.filter(a => a.recorte)), ...girar(aptos.filter(a => !a.recorte))];
+    const tomar = (sirve = () => true) => {
+      const animal = quedan.find(sirve) || quedan[0];
+      quedan = quedan.filter(a => a !== animal);
+      return animal;
+    };
+    // Delante de las letras negras se ven mejor los de pelaje claro; al centro, uno en primer plano.
+    const claro = a => a.recorte?.claridad > 95;
+    const retrato = a => claro(a) && a.recorte.cortado_abajo && a.recorte.proporcion < 0.8;
+    const centro = tomar(retrato);
+    const deCuerpo = a => claro(a) && !a.recorte.cortado_abajo && a.recorte.proporcion < 0.7;
+    const lado = tomar(deCuerpo);
+    // Los hermanos de camada son casi iguales: a los lados van dos de distinto pelaje.
+    const distinto = a => deCuerpo(a) && Math.abs(a.recorte.claridad - lado.recorte?.claridad) > 25;
+    const portada = [lado, centro, tomar(distinto)].filter(Boolean);
+    // compania: quienes acompañan los encabezados de las otras páginas. También claros.
+    const compania = [tomar(retrato)];
+    // Los tres de la portada de Ayudar: siempre con silueta y el de primer plano al centro.
+    const angosto = a => a.recorte && a.recorte.proporcion < 0.8;
+    const trio = () => {
+      const medio = tomar(quedan.some(retrato) ? retrato : a => angosto(a) && a.recorte.cortado_abajo);
+      const alLado = () => tomar(quedan.some(deCuerpo) ? deCuerpo : angosto);
+      return [alLado(), medio, alLado()].filter(a => a?.recorte);
+    };
+    return { portada, compania, ayuda: trio() };
+  }
+
+  // Algunos de un grupo para mostrar en Inicio: de albergues y sin repetir a los de la portada. Cambian cada día.
+  algunos(filtro, cantidad, usados = [], dia = hoy()) {
+    const aptos = this.filtrar(filtro).filter(a => a.foto && !a.particular && !a.antiguo && !usados.includes(a));
+    const turno = aptos.map((_, i) => aptos[(dia * cantidad + i) % aptos.length]);
+    // Los hermanos de camada son casi iguales: si hay otros, no van juntos.
+    const parecidos = (a, b) => a.fuente === b.fuente && a.recorte && b.recorte && Math.abs(a.recorte.claridad - b.recorte.claridad) < 12;
+    const grupo = [];
+    for (const a of turno) if (grupo.length < cantidad && !grupo.some(b => parecidos(a, b))) grupo.push(a);
+    return [...grupo, ...turno.filter(a => !grupo.includes(a))].slice(0, cantidad);
+  }
+
+  // Los que se ofrecen en Cómo adoptar, de a pocos: primero los que tienen silueta. Cambian cada día y cada vuelta trae a los siguientes.
+  paraElegir(filtro, cantidad, vuelta = 0, dia = hoy()) {
+    const girar = lista => lista.map((_, i) => lista[(dia * cantidad + i) % lista.length]);
+    const todos = this.filtrar(filtro).filter(a => a.foto), deAlbergue = todos.filter(a => !a.particular && !a.antiguo);
+    // Los avisos de personas y los de más de seis meses salen al final, cuando ya se vieron los demás.
+    const grupo = [...girar(deAlbergue.filter(a => a.recorte)), ...girar(deAlbergue.filter(a => !a.recorte)), ...todos.filter(a => !deAlbergue.includes(a))];
+    return { animales: grupo.map((_, i) => grupo[(vuelta * cantidad + i) % grupo.length]).slice(0, cantidad), hayMas: grupo.length > cantidad };
+  }
+
+  // De la misma especie y etapa; si no hay, solo de la misma especie.
+  parecidos(animal, cantidad = 4) {
+    const otros = this.lista.filter(a => a !== animal && a.foto && !a.antiguo && !a.particular && a.especie === animal.especie);
+    const cerca = otros.filter(a => a.grupoEdad === animal.grupoEdad), grupo = cerca.length >= 2 ? cerca : otros;
+    const desde = grupo.length ? this.lista.indexOf(animal) % grupo.length : 0;
+    return [...grupo.slice(desde), ...grupo.slice(0, desde)].slice(0, cantidad);
+  }
+
+  // Separa lo escrito en datos de la ficha ("gata", "Lima") y palabras sueltas.
+  interpretar(q) {
+    const pedidos = {}, sueltas = [], ciudades = this.ciudades().map(plano);
+    for (const p of palabras(q).filter(p => !SIN_PESO.has(p))) {
+      const { campo, valor } = SIGNIFICADO.get(p) || (ciudades.includes(p) ? { campo: 'ciudad' } : {});
+      if (campo) (pedidos[campo] ||= []).push({ palabra: p, valor });
+      else sueltas.push(p);
+    }
+    return { pedidos, sueltas };
+  }
+
+  // guardado(id) lo pone el controlador: quién está guardado en este navegador.
+  guardado = () => false;
+
+  filtrar({ q = '', guardados = '', ...campos }) {
+    const { pedidos, sueltas } = this.interpretar(q);
+    const puestos = CAMPOS.filter(c => campos[c]);
+    return this.lista.filter(a =>
+      (!guardados || this.guardado(a.id)) &&
+      puestos.every(c => cumple(a, c, campos[c])) &&
+      sueltas.every(p => a.buscar.includes(` ${p}`)) &&
+      // "perro o gato" acepta cualquiera de los dos. También vale el nombre: hay quien se llama Cachorro.
+      Object.entries(pedidos).every(([campo, terminos]) => terminos.some(({ palabra, valor }) =>
+        campo === 'ciudad' ? a.buscar.includes(` ${palabra}`)
+          : cumple(a, campo, valor) || a.buscarNombre.includes(` ${palabra}`))));
+  }
+
+  // Los que no indican su edad van después, y los avisos de más de seis meses siguen al final.
+  ordenar(animales, orden) {
+    const edad = (a, falta) => a.edad?.anios ?? falta;
+    const comparar = {
+      jovenes: (a, b) => edad(a, 99) - edad(b, 99),
+      mayores: (a, b) => edad(b, -1) - edad(a, -1),
+      nombre: (a, b) => a.nombre.localeCompare(b.nombre, 'es'),
+    }[orden];
+    return comparar ? [...animales].sort((a, b) => a.antiguo - b.antiguo || comparar(a, b)) : animales;
+  }
+
+  // No indicar un dato no es no cumplir: por cada dato pedido, en los filtros o al escribir,
+  // cuántos animales quedan fuera solo porque su fuente no lo publica, y los filtros para verlos.
+  sinIndicar(filtros) {
+    const { pedidos } = this.interpretar(filtros.q || ''), vistos = new Set(this.filtrar(filtros));
+    return ['especie', 'edad', 'tamano', 'sexo', 'ciudad'].flatMap(campo => {
+      const puesto = filtros[campo] && filtros[campo] !== 'sin-dato';
+      if (!puesto && (filtros[campo] || !pedidos[campo])) return [];
+      const quitar = (pedidos[campo] || []).map(t => t.palabra);
+      const otros = { ...filtros, [campo]: 'sin-dato',
+        q: quitar.length ? palabras(filtros.q).filter(p => !quitar.includes(p) && !SIN_PESO.has(p)).join(' ') : filtros.q };
+      const cuantos = this.filtrar(otros).filter(a => !vistos.has(a)).length;
+      return cuantos ? [{ campo, cuantos, filtros: otros }] : [];
+    });
+  }
+}
