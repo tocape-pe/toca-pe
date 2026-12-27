@@ -1,0 +1,89 @@
+name: Actualizar y publicar la página
+
+on:
+  schedule:
+    - cron: "42 10 * * *" # 5:42 a. m. en Lima
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pagina
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      pages: ${{ steps.pages.outputs.activo }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      # Los datos no van al repositorio: se guardan aquí entre una ejecución y otra.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            sitio/animales.json
+            sitio/fotos
+            .datos-version
+          key: datos-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: datos-
+
+      # Modelo que recorta las siluetas de la portada.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.rembg/models
+          key: u2net-isnet-general-use
+
+      # Al subir cambios de diseño se reutilizan los datos del día, sin volver a leer las fuentes.
+      - name: Leer los animales
+        env:
+          VERSION: ${{ hashFiles('recolector/**', 'actualizar.py', 'requirements-recortes.txt') }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$(cat .datos-version 2>/dev/null)" = "$VERSION" ]; then
+            echo "Se reutilizan los datos guardados"
+            exit 0
+          fi
+          pip install -q -r requirements.txt
+          pip install -q -r requirements-recortes.txt || echo "Sin recortes: la portada usará las fotos completas"
+          python actualizar.py --pausa 2
+          echo "$VERSION" > .datos-version
+
+      - name: Ver si GitHub Pages está activado
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "activo=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)" >> "$GITHUB_OUTPUT"
+
+      # Para que nadie vea la página nueva con los estilos viejos que guardó su navegador.
+      - name: Poner la versión en los enlaces
+        run: |
+          cp -r sitio publicado
+          python versionar.py publicado
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.pages.outputs.activo == 'true'
+        with:
+          path: publicado
+
+  publicar:
+    needs: preparar
+    if: needs.preparar.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es" data-pagina="como-adoptar">
+<head>
+<meta charset="utf-8">
+<title>Cómo adoptar | Animales en adopción</title>
+<meta name="description" content="Elige un perro o un gato, revisa si están listos, arma tu mensaje y resuelve tus dudas.">
+<meta property="og:title" content="Cómo adoptar">
+<meta property="og:description" content="Elige un perro o un gato, revisa si están listos, arma tu mensaje y resuelve tus dudas.">
+<meta property="og:image" content="https://zandrfox7.github.io/adopcion-animales/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="tipografia/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="tipografia/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="animales.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="js/controlador.js">
+<link rel="modulepreload" href="js/modelo.js">
+<link rel="modulepreload" href="js/guardados.js">
+<link rel="modulepreload" href="js/efectos.js">
+<link rel="modulepreload" href="js/rueda.js">
+<link rel="modulepreload" href="js/vista/piezas.js">
+<link rel="modulepreload" href="js/vista/ficha.js">
+<link rel="modulepreload" href="js/vista/paginas.js">
+<link rel="stylesheet" href="css/estilos.css">
+<script src="js/partes.js"></script>
+</head>
+<body>
+<sitio-cargador></sitio-cargador>
+<sitio-cabecera></sitio-cabecera>
+
+<main id="contenido">
+<div class="guia ancho">
+  <aside class="g-lado">
+    <div class="g-titulo"><h1>Adopta <em>paso a paso</em></h1><p>Elige a alguien y te acompañamos hasta que llegue a casa.</p></div>
+    <nav class="g-pasos" aria-label="Pasos para adoptar"><ol>
+      <li><a href="#paso-1"><i></i><span>Elige</span></a></li>
+      <li><a href="#paso-2"><i></i><span>Revisa</span></a></li>
+      <li><a href="#paso-3"><i></i><span>Escribe</span></a></li>
+      <li><a href="#paso-4"><i></i><span>Conoce</span></a></li>
+    </ol></nav>
+    <div class="g-animal" id="g-animal"></div>
+  </aside>
+  <div class="g-cuerpo">
+    <div id="fallo" role="alert" hidden></div>
+    <section class="g-paso" id="paso-1" aria-labelledby="t-1">
+      <header><h2 id="t-1">Elige a quien encaje contigo</h2><p>Toca una foto para seguir los pasos con ese animal.</p></header>
+      <form id="elegir" autocomplete="off">
+        <div class="g-filtros">
+          <fieldset class="segmento"><legend class="oculto">Especie</legend><label><input type="radio" name="especie" value="" checked><span>Todos</span></label><label><input type="radio" name="especie" value="perro"><span>Perros</span></label><label><input type="radio" name="especie" value="gato"><span>Gatos</span></label></fieldset>
+          <fieldset class="segmento"><legend class="oculto">Edad</legend><label><input type="radio" name="edad" value="" checked><span>Toda edad</span></label><label><input type="radio" name="edad" value="menos-1"><span>Menos de 1</span></label><label><input type="radio" name="edad" value="1-7"><span>1 a 7</span></label><label><input type="radio" name="edad" value="8-mas"><span>8 o más</span></label></fieldset>
+        </div>
+        <fieldset class="g-quienes"><legend class="oculto">Animales para elegir</legend><div id="quienes"></div></fieldset>
+      </form>
+      <p class="g-acciones"><button type="button" class="boton claro" id="otros">Mostrar otros</button><a class="mas" id="ver-lista" href="animales.html"><span>Ver la lista completa</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></i></a></p>
+    </section>
+
+    <section class="g-paso" id="paso-2" aria-labelledby="t-2">
+      <header><h2 id="t-2">Revisa si están listos</h2><p>Vivirá con ustedes muchos años. Marca lo que ya conversaron en casa.</p></header>
+      <form id="listos" autocomplete="off">
+        <label><input type="checkbox" name="listo"><span><b>Tiempo</b>Alguien puede cuidarlo y acompañarlo cada día.</span></label>
+        <label><input type="checkbox" name="listo"><span><b>Espacio</b>La casa es segura y permiten tener animales.</span></label>
+        <label><input type="checkbox" name="listo"><span><b>Gastos</b>Podemos pagar comida, vacunas y veterinario.</span></label>
+        <label><input type="checkbox" name="listo"><span><b>Familia</b>Todos en casa están de acuerdo.</span></label>
+      </form>
+      <p class="g-estado" id="estado" role="status">Nada marcado todavía.</p>
+    </section>
+
+    <section class="g-paso" id="paso-3" aria-labelledby="t-3">
+      <header><h2 id="t-3">Escribe a quien lo publicó</h2><p>La adopción se coordina allí, no en esta web. Elige qué preguntar y copia el mensaje.</p></header>
+      <div class="g-chat">
+        <form id="armar" autocomplete="off"><fieldset><legend>Quiero saber</legend>
+          <label><input type="checkbox" name="pregunta" value="¿Sigue disponible?" checked><span>Si sigue disponible</span></label>
+          <label><input type="checkbox" name="pregunta" value="¿Qué requisitos piden para adoptar?" checked><span>Los requisitos</span></label>
+          <label><input type="checkbox" name="pregunta" value="¿Cómo se lleva con niños y con otros animales?" checked><span>Niños y otros animales</span></label>
+          <label><input type="checkbox" name="pregunta" value="¿Está vacunado y esterilizado?" checked><span>Vacunas y esterilización</span></label>
+          <label><input type="checkbox" name="pregunta" value="¿Necesita algún cuidado especial?"><span>Cuidados especiales</span></label>
+          <label><input type="checkbox" name="pregunta" value="¿Puedo ir a conocerlo?"><span>Si puedo visitarlo</span></label>
+        </fieldset></form>
+        <div class="g-carta"><p class="g-para" id="para">Tu mensaje</p>
+          <div class="mensaje" id="mensaje"></div>
+          <p class="g-acciones"><button type="button" class="boton primario" id="copiar"><span>Copiar el mensaje</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></svg></i></button><a class="boton claro" id="publicacion" href="animales.html" target="_blank" rel="noopener" hidden><span></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9.500 7H17v7.500"/></svg></i></a></p></div>
+      </div>
+    </section>
+
+    <section class="g-paso" id="paso-4" aria-labelledby="t-4">
+      <header><h2 id="t-4">Conócelo y llévalo a casa</h2></header>
+      <div class="g-final">
+        <div><h3>Cuando lo visites</h3><ul>
+          <li>Pasa un rato con él y mira cómo se comporta.</li>
+          <li>Pide ver su cartilla de vacunas y pregunta qué come.</li>
+          <li>Pregunta si pueden ir los niños o tu otra mascota.</li>
+          <li>Desconfía si te piden dinero antes de conocerlo.</li></ul></div>
+        <div><h3>Los primeros días</h3><ul>
+          <li>Prepárale un rincón tranquilo con cama, agua y comida.</li>
+          <li>Cierra ventanas, techos y puertas por donde pueda escapar.</li>
+          <li>Dale tiempo: puede esconderse o comer poco al inicio.</li>
+          <li>Llévalo al veterinario para una primera revisión.</li></ul></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<section class="franja" aria-labelledby="t-dudas">
+  <div class="ancho">
+    <h2 id="t-dudas">Dudas comunes</h2>
+    <ul class="dudas">
+      <li><h3>¿Esta web entrega a los animales?</h3><p>No. Reúne en un solo lugar lo que publican albergues, fundaciones y personas. La adopción se coordina con ellos.</p>
+        <a class="mas" href="albergues.html"><span>Ver quiénes publican</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></i></a><span class="mascotas"><img src="logo.svg" alt="" loading="lazy"></span></li>
+      <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 12a8.500 8.500 0 1 0 17 0 8.500 8.500 0 1 0-17 0M12 7v5l3.500 2"/></svg></i><h3>¿Sigue disponible?</h3><p>Pregúntaselo a quien lo publicó. La lista se actualiza una vez al día y puede haber encontrado casa hace poco.</p></li>
+      <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM4 10.500h16M8 15h3"/></svg></i><h3>¿Cuánto cuesta adoptar?</h3><p>Lo define cada albergue o persona. Pregúntalo junto con los requisitos.</p></li>
+      <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.500h7l4 4V20.500H7zM14 3.500v4h4M10 12.500h5M10 16h3"/></svg></i><h3>¿Por qué algunas fichas tienen pocos datos?</h3><p>Mostramos solo lo que se publicó. Si falta la edad, el tamaño o la ciudad, la ficha lo dice.</p></li>
+      <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 6h15v14h-15zM4.500 10h15M8.500 3.500V7M15.500 3.500V7"/></svg></i><h3>¿Qué es un aviso de más de seis meses?</h3><p>Uno publicado hace tiempo. Va al final de la lista, con su fecha, porque quizá el animal ya tiene casa.</p></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<sitio-pie></sitio-pie>
+<sitio-ficha></sitio-ficha>
+<script type="module" src="js/controlador.js"></script>
+</body>
+</html>

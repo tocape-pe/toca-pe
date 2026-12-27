@@ -1,0 +1,44 @@
+name: Sincronizar adopción
+# Copia en adopcion/ el código de ZandrFox7/adopcion-animales (main), donde se hace la web de
+# animales en adopción. Es solo el código: adopcion/ está fuera de web/, así que no se publica aquí.
+# La web se publica y se actualiza cada día desde su propio repositorio.
+on:
+  schedule:
+    - cron: "20 11 * * *" # 6:20 a. m. en Lima
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sincronizar-adopcion
+  cancel-in-progress: false
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ZandrFox7/adopcion-animales
+          ref: main
+          path: _origen
+      - name: Copiar el código
+        id: copiar
+        run: |
+          test -s _origen/sitio/index.html || { echo "Origen sin sitio/index.html, no se toca nada"; exit 1; }
+          echo "sha=$(git -C _origen rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          rm -rf adopcion
+          mkdir adopcion
+          git -C _origen archive HEAD | tar -x -C adopcion
+          rm -rf _origen
+          if git status --porcelain -- adopcion | grep -q .; then
+            echo "cambios=si" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Guardar
+        if: steps.copiar.outputs.cambios == 'si'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A adopcion
+          git commit -m "Adopción: sincronizar con ZandrFox7/adopcion-animales (${{ steps.copiar.outputs.sha }})"
+          git pull --rebase origin main
+          git push origin HEAD:main

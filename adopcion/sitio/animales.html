@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es" data-pagina="animales">
+<head>
+<meta charset="utf-8">
+<title>Buscar perros y gatos | Animales en adopción</title>
+<meta name="description" content="Busca perros y gatos en adopción en Perú por edad, tamaño, sexo, ciudad y albergue.">
+<meta property="og:title" content="Encuentra a tu compañero">
+<meta property="og:description" content="Busca perros y gatos en adopción en Perú por edad, tamaño, sexo, ciudad y albergue.">
+<meta property="og:image" content="https://zandrfox7.github.io/adopcion-animales/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="tipografia/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="tipografia/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="animales.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="js/controlador.js">
+<link rel="modulepreload" href="js/modelo.js">
+<link rel="modulepreload" href="js/guardados.js">
+<link rel="modulepreload" href="js/efectos.js">
+<link rel="modulepreload" href="js/rueda.js">
+<link rel="modulepreload" href="js/vista/piezas.js">
+<link rel="modulepreload" href="js/vista/ficha.js">
+<link rel="modulepreload" href="js/vista/paginas.js">
+<link rel="modulepreload" href="js/vista/buscador.js">
+<link rel="modulepreload" href="js/vista/baraja.js">
+<link rel="stylesheet" href="css/estilos.css">
+<script src="js/partes.js"></script>
+</head>
+<body>
+<sitio-cargador></sitio-cargador>
+<sitio-cabecera></sitio-cabecera>
+
+<main id="contenido">
+<div class="cabezal"><div class="ancho">
+  <h1>Encuentra a tu compañero</h1>
+  <label class="busqueda"><span class="oculto">Buscar por nombre, ciudad o carácter</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 11a6.500 6.500 0 1 0 13 0 6.500 6.500 0 1 0-13 0M16 16l4.500 4.500"/></svg>
+    <input name="q" type="search" form="filtros" placeholder="Nombre, ciudad o carácter" autocomplete="off" enterkeyhint="search"></label>
+  <ul id="atajos" aria-label="Búsquedas rápidas"></ul>
+</div></div>
+<div class="ancho buscador">
+<div class="barra">
+  <div id="especies"></div>
+  <form id="filtros" popover role="search" aria-label="Filtros">
+    <div class="f-cabeza"><h2>Filtros</h2>
+      <button type="button" class="icono" popovertarget="filtros" popovertargetaction="hide" aria-label="Cerrar filtros" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <div id="grupos" class="desliza"></div>
+    <div class="f-pie">
+      <button type="button" class="boton claro" id="limpiar" hidden>Limpiar</button>
+      <button type="button" class="boton primario" id="ver-panel" popovertarget="filtros" popovertargetaction="hide">Ver animales</button>
+    </div>
+    <input type="hidden" name="guardados">
+  </form>
+  <button type="button" class="boton primario" id="abrir-filtros" popovertarget="filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9M13 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 16a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><span>Filtros</span> <b id="activos"></b></button>
+</div>
+<div id="resultados">
+  <p id="retirado" role="status" hidden>El animal de ese enlace ya no está publicado. Puede que haya encontrado hogar. Aquí tienes a los demás.</p>
+  <div class="resumen">
+    <h2 id="cuenta" tabindex="-1">Cargando animales…</h2>
+    <p id="cuenta-voz" class="oculto" role="status"></p>
+    <button type="button" class="enlace" id="quitar-todos" hidden>Quitar filtros</button>
+    <label class="orden"><span>Ordenar</span><select name="orden" aria-label="Ordenar" form="filtros">
+      <option value="">Mezcla de albergues</option><option value="jovenes">Más jóvenes primero</option><option value="mayores">Mayores primero</option><option value="nombre">Nombre, de la A a la Z</option>
+    </select></label>
+    <fieldset class="segmento" id="vistas"><legend class="oculto">Cómo verlos</legend>
+      <label><input type="radio" name="ver" value="" form="filtros" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Todos juntos</span></label>
+      <label><input type="radio" name="ver" value="uno" form="filtros"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7zM3.500 7v10M20.500 7v10"/></svg>Uno a uno</span></label>
+    </fieldset>
+    <p class="de-guardados"><a class="enlace" id="enviar-guardados" target="_blank" rel="noopener" hidden>Enviar por WhatsApp</a>
+      <a class="enlace" id="salir-guardados" href="animales.html" hidden>Ver todos</a></p>
+  </div>
+  <div id="elegidos"></div>
+  <p id="idos" hidden></p>
+  <ul id="lista" class="tarjetas" aria-busy="true"><li class="espera"></li><li class="espera"></li><li class="espera"></li><li class="espera"></li><li class="espera"></li><li class="espera"></li><li class="espera"></li><li class="espera"></li><li class="espera"></li><li class="espera"></li></ul>
+  <section id="baraja" aria-label="Uno a uno" hidden></section>
+  <div id="vacio" hidden></div>
+  <section id="sugeridos" aria-labelledby="t-sugeridos" hidden><h2 id="t-sugeridos">Para empezar, conoce a estos</h2><ul class="tarjetas"></ul></section>
+  <div id="mas" hidden><p id="van"></p><progress id="avance" aria-hidden="true"></progress><button type="button" class="boton primario"><span></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></i></button></div>
+  <div id="sin-datos"></div>
+</div>
+</div>
+</main>
+
+<sitio-pie></sitio-pie>
+<sitio-ficha></sitio-ficha>
+<script type="module" src="js/controlador.js"></script>
+</body>
+</html>
