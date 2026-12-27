@@ -82,6 +82,10 @@ function intercalar(animales) {
 // Siluetas que salieron con un pedazo del fondo, una mano o una parte cortada. De ellos se usa la foto completa.
 const RECORTES_MALOS = new Set(['wuf:celeste', 'wuf:osita', 'wuf:negrita-2', 'wuf:patona']);
 
+// Quien va siempre al centro de la portada de Inicio, por pedido de zandro: Shaka, de Voz Animal.
+// Si deja de publicarse, ocupa su lugar otro animal que sí busca casa, y ese cambia cada día.
+const AL_CENTRO = 'vozanimal:shaka';
+
 // Cambia una vez al día, igual que los animales destacados.
 export const hoy = () => Math.floor(Date.now() / 864e5);
 
@@ -180,7 +184,7 @@ export class Animales {
     // Delante de las letras negras se ven mejor los de pelaje claro; al centro, uno en primer plano.
     const claro = a => a.recorte?.claridad > 95;
     const retrato = a => claro(a) && a.recorte.cortado_abajo && a.recorte.proporcion < 0.8;
-    const centro = tomar(retrato);
+    const fijo = quedan.find(a => a.id === AL_CENTRO && a.recorte), centro = tomar(fijo ? a => a === fijo : retrato);
     const deCuerpo = a => claro(a) && !a.recorte.cortado_abajo && a.recorte.proporcion < 0.7;
     const lado = tomar(deCuerpo);
     // Los hermanos de camada son casi iguales: a los lados van dos de distinto pelaje.
