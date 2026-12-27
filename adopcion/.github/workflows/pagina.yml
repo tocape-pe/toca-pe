@@ -63,10 +63,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: echo "activo=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)" >> "$GITHUB_OUTPUT"
 
+      # Para que Google encuentre la web: tarjetas escritas en la página, sitemap.xml y robots.txt.
+      - name: Preparar para los buscadores
+        run: |
+          cp -r sitio publicado
+          node posicionar.mjs publicado
+
+      # Para que se vea /animales y no /animales.html. Va después de crear el sitemap y antes de poner la versión.
+      - name: Quitar .html de las direcciones
+        run: |
+          python direcciones.py publicado
+
       # Para que nadie vea la página nueva con los estilos viejos que guardó su navegador.
       - name: Poner la versión en los enlaces
         run: |
-          cp -r sitio publicado
           python versionar.py publicado
 
       - uses: actions/upload-pages-artifact@v5

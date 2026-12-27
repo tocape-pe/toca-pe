@@ -3,6 +3,13 @@
 (() => {
   const raiz = document.documentElement, pagina = raiz.dataset.pagina;
 
+  // Quien llega por un enlace antiguo con .html ve la dirección limpia. En tu computadora no cambia (direcciones.py).
+  const oficial = document.querySelector('link[rel="canonical"]');
+  if (oficial && location.pathname.endsWith('.html')) {
+    const limpia = new URL(oficial.href).pathname;
+    if (!limpia.endsWith('.html')) history.replaceState(history.state, '', limpia + location.search + location.hash);
+  }
+
   // Enlaces compartidos cuando todo estaba en una sola página.
   if (pagina === 'inicio') {
     const nueva = { '#animales': 'animales.html', '#como-adoptar': 'como-adoptar.html', '#ayudar': 'ayudar.html' }[location.hash];
@@ -23,7 +30,7 @@
   const SECCIONES = [
     ['inicio', './', 'Inicio', 'Inicio', 'M3.500 11 12 4l8.500 7M6 9.500V20h12V9.500M10 20v-5.500h4V20'],
     ['animales', 'animales.html', 'Animales', 'Animales', 'M12 12.500c-2.800 0-5.200 2.600-5.200 4.900 0 1.600 1.200 2.600 2.700 2.600 1 0 1.600-.4 2.500-.4s1.500.4 2.500.4c1.500 0 2.700-1 2.700-2.600 0-2.300-2.400-4.900-5.200-4.900ZM3 11.500a1.700 2.100 0 1 0 3.400 0 1.700 2.100 0 1 0-3.400 0M7.300 6.500a1.700 2.200 0 1 0 3.400 0 1.700 2.200 0 1 0-3.400 0M13.300 6.500a1.700 2.200 0 1 0 3.400 0 1.700 2.200 0 1 0-3.400 0M17.600 11.500a1.700 2.100 0 1 0 3.400 0 1.700 2.100 0 1 0-3.400 0'],
-    ['como-adoptar', 'como-adoptar.html', 'Cómo adoptar', 'Adoptar', 'M9 4h6v3H9zM15 5.500h3.500V20h-13V5.500H9M8.800 12.500l2 2 4.200-4.500'],
+    ['como-adoptar', 'como-adoptar.html', 'Cómo adoptar', 'Guía', 'M9 4h6v3H9zM15 5.500h3.500V20h-13V5.500H9M8.800 12.500l2 2 4.200-4.500'],
     ['albergues', 'albergues.html', 'Albergues', 'Albergues', 'M4 20V9.500L12 4l8 5.500V20zM12 17s-3.500-2-3.500-4.500a1.900 1.900 0 0 1 3.500-1 1.900 1.900 0 0 1 3.500 1C15.500 15 12 17 12 17Z'],
     ['ayudar', 'ayudar.html', 'Ayudar', 'Ayudar', 'M3 12.500h3v8H3zM6 13.500h3.500l3.500 1.800c1.500.8 1 2.700-.700 2.700H9.500M13.500 17l5.200-2.600c1.900-.9 3.100 1.300 1.500 2.500L14.500 21H9l-3-1M14 10.500s-3.700-2-3.700-4.700A1.950 1.950 0 0 1 14 5a1.950 1.950 0 0 1 3.700.8c0 2.700-3.700 4.700-3.700 4.700Z'],
   ];
@@ -49,7 +56,7 @@
   <div class="d-cuerpo desliza">
     <h2 id="d-nombre" tabindex="-1"></h2>
     <p id="d-origen"></p>
-    <p id="d-aviso"></p>
+    <p id="d-aviso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16V20H4zM4 11h16M8.500 4v4M15.500 4v4"/></svg><span></span></p>
     <dl id="d-claves"></dl>
     <p id="d-falta"></p>
     <p id="d-texto"></p>
@@ -60,13 +67,14 @@
         <li>¿Sigue disponible?</li>
         <li>¿Qué requisitos piden para adoptar?</li>
         <li>¿Cómo se lleva con niños y con otros animales?</li>
-      </ul><button type="button" class="enlace" id="d-copiar" aria-live="polite">Copiar las preguntas</button></div>
+      </ul><button type="button" class="boton claro" id="d-copiar" aria-live="polite"><span>Copiar un mensaje con estas preguntas</span></button>
+      <a class="enlace" id="d-guia" href="como-adoptar.html"></a></div>
     <div id="d-otros"><h3>También podrían encajar contigo</h3><ul id="parecidos"></ul></div>
   </div>
   <div class="d-acciones">
     <p id="d-salida"></p>
     <a class="boton primario" id="d-url" target="_blank" rel="noopener" aria-describedby="d-salida"><span></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M17 14v5H5V7h5"/></svg></i></a>
-    <a class="boton claro" id="d-compartir" target="_blank" rel="noopener" aria-label="Compartir por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-4 4 4-4 4 4M5 12v8h14v-8"/></svg><span>Compartir</span></a>
+    <a class="boton claro" id="d-compartir" target="_blank" rel="noopener" aria-label="Enviar por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-4 4 4-4 4 4M5 12v8h14v-8"/></svg><span>Enviar</span></a>
   </div>
 </dialog>`;
 
@@ -84,8 +92,8 @@
       <a class="boton primario" href="${siguiente}"><span>${texto}</span><i>${svg('M5 12h14m-6-6 6 6-6 6')}</i></a></div>
     <div class="indice">
       <div><h3>Secciones</h3><ul>${enlaces(SECCIONES.map(([, url, nombre]) => [url, nombre]))}</ul></div>
-      <div><h3>Buscar</h3><ul>${enlaces([['animales.html?especie=perro', 'Perros'], ['animales.html?especie=gato', 'Gatos'],
-        ['animales.html?edad=menos-1', 'Menos de 1 año'], ['animales.html?edad=8-mas', '8 años o más'], ['animales.html?guardados=si', 'Mis guardados']])}</ul></div>
+      <div><h3>Buscar</h3><ul>${enlaces([['perros-en-adopcion.html', 'Perros'], ['gatos-en-adopcion.html', 'Gatos'],
+        ['cachorros-en-adopcion.html', 'Cachorros'], ['adopcion-en-lima.html', 'En Lima'], ['animales.html?edad=8-mas', '8 años o más'], ['animales.html?guardados=si', 'Mis guardados']])}</ul></div>
       <div class="publican"><h3>Quiénes publican</h3><ul id="origenes">${enlaces([['albergues.html', 'Albergues y sitios de adopción']])}</ul></div>
     </div>
   </div>
@@ -100,41 +108,65 @@
 <svg class="c-anillo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48.500"/><circle cx="50" cy="50" r="48.500" pathLength="1"/></svg>
 <div class="c-sol">${PERSONAJES}</div></div><p>Buscando a quienes te esperan</p></div>`;
 
-  // El preloader sale una vez, al llegar al sitio. Al recargar o entre una página y otra no: sería una espera inventada.
-  // La página 404 no tiene datos que esperar.
-  let primera = pagina !== 'perdida';
+  // El preloader sale al llegar al sitio y al recargar. Entre una página y otra no: haría más lento pasear por la web.
+  // La página 404 no tiene datos que esperar, y las de búsqueda (grupo) ya traen a sus animales escritos.
+  let primera = pagina !== 'perdida' && pagina !== 'grupo';
   try {
-    if (sessionStorage.getItem('visto')) primera = false;
+    const recarga = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    if (sessionStorage.getItem('visto') && !recarga) primera = false;
     else if (primera) sessionStorage.setItem('visto', '1');
   } catch { /* sin almacenamiento, se muestra siempre */ }
   if (primera) raiz.classList.add('cargando');
 
-  // El controlador avisa con el evento "avance" cuánto va, de 1 a 5: datos, dibujo y fotos. El anillo lo sigue
-  // paso a paso y, al completarse, la página se abre desde el círculo. A los 3 segundos se abre aunque algo no haya respondido.
-  const PASOS = 5;
+  // El controlador avisa con el evento "avance" cuánto va, de 1 a 5, y el anillo lo sigue. Al llegar a 5 la página
+  // se abre desde el círculo, pero no antes de SE_VE: con buena conexión todo carga en un instante y el perro y el gato
+  // no alcanzarían a verse. A los 3 segundos se abre aunque algo no responda.
+  const PASOS = 5, SE_VE = 1400;
   function seguirCarga(caja) {
-    let meta = 1, van = 0;
-    const retirar = () => {
-      clearInterval(paso);
-      if (caja.classList.contains('sale')) return;
+    const inicio = performance.now();
+    let retirada = false;
+    const abrir = () => {
       caja.classList.add('sale');
       raiz.classList.remove('cargando');
       setTimeout(() => {
         caja.remove();
         document.dispatchEvent(new Event('descubierto'));
-      }, 620);
+      }, 460);
     };
-    const paso = setInterval(() => {
-      if (van < meta) caja.style.setProperty('--van', ++van / PASOS);
-      else if (van === PASOS) retirar();
-    }, 80);
-    document.addEventListener('avance', e => { meta = Math.max(meta, e.detail); });
+    const retirar = () => {
+      if (retirada) return;
+      retirada = true;
+      setTimeout(abrir, Math.max(0, SE_VE - (performance.now() - inicio)));
+    };
+    document.addEventListener('avance', e => {
+      caja.style.setProperty('--van', e.detail / PASOS);
+      if (e.detail === PASOS) retirar();
+    });
     setTimeout(retirar, 3000);
   }
 
+  // Si el programa de la página no llega (se cortó internet a medias), se dice y se ofrece intentar otra vez.
+  function avisarSinPrograma() {
+    document.dispatchEvent(new CustomEvent('avance', { detail: PASOS }));
+    const lista = document.getElementById('lista'), aviso = document.getElementById(lista ? 'vacio' : 'fallo');
+    if (!aviso || document.body.classList.contains('sin-datos') || lista && !lista.hasAttribute('aria-busy')) return;
+    document.body.classList.add('sin-datos');
+    lista?.replaceChildren();
+    const titulo = document.createElement('h2'), texto = document.createElement('p'), boton = document.createElement('button');
+    titulo.textContent = 'No pudimos cargar la página completa';
+    texto.textContent = 'Revisa tu conexión a internet y vuelve a intentarlo.';
+    Object.assign(boton, { type: 'button', className: 'boton primario', textContent: 'Intentar de nuevo', onclick: () => location.reload() });
+    aviso.replaceChildren(titulo, texto, boton);
+    aviso.setAttribute('role', 'alert');
+    aviso.hidden = false;
+  }
+  addEventListener('error', e => { if (e.target.type === 'module') avisarSinPrograma(); }, true);
+  document.addEventListener('sin-programa', avisarSinPrograma);
+
+  // Al publicar, posicionar.mjs ya escribe la cabecera y el pie en cada página ("puesta"): se ven sin este programa.
   const parte = (nombre, html, alPoner) => customElements.define(nombre, class extends HTMLElement {
     connectedCallback() {
-      if (this.firstChild || !html) return;
+      if (!html || this.hasAttribute('puesta') || this.firstChild) return;
       this.innerHTML = html;
       alPoner?.(this.firstElementChild);
     }
@@ -162,7 +194,7 @@
   if (HTMLScriptElement.supports?.('speculationrules') && !navigator.connection?.saveData) {
     const reglas = document.createElement('script');
     reglas.type = 'speculationrules';
-    reglas.textContent = JSON.stringify({ prefetch: [{ where: { href_matches: './*' }, eagerness: 'moderate' }] });
+    reglas.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: './*' }, { not: { selector_matches: '.tarjeta, .grande' } }] }, eagerness: 'moderate' }] });
     document.head.append(reglas);
   }
 

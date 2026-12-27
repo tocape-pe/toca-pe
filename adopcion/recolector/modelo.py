@@ -126,6 +126,15 @@ class Repositorio:
             os.remove(os.path.join(carpeta, nombre))
         return sorted(usadas - antes), sorted(antes - usadas)
 
+    def marcar_afiches(self, animales, anteriores, lector):
+        """Anota en animal["afiche"] si la foto de un aviso de particulares es un afiche; None si no se revisó."""
+        for animal in animales:
+            previo = anteriores.get(animal["id"], {})
+            animal["afiche"] = previo.get("afiche") if clave_de(previo) == clave_de(animal) else None
+            if lector and animal["afiche"] is None and animal["foto"] and animal["fuente"] == "Wukta":
+                ruta = os.path.join(self.carpeta, animal["foto_grande"] or animal["foto"])
+                animal["afiche"] = lector.es_afiche(ruta)
+
     def guardar_recortes(self, animales, anteriores, recortador, maximo):
         """Recorta la silueta de animales de albergues para la portada, unos pocos por vez.
 

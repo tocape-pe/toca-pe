@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es" data-pagina="grupo">
+<head>
+<meta charset="utf-8">
+<title>Perros en adopción en Perú | Animales en adopción</title>
+<meta name="description" content="Perros en adopción en Perú, de cachorros a mayores: mira su foto, su edad y su tamaño, y escribe al albergue o a la persona que lo publicó.">
+<meta property="og:title" content="Perros en adopción en Perú">
+<meta property="og:description" content="Perros en adopción en Perú, de cachorros a mayores: mira su foto, su edad y su tamaño, y escribe al albergue o a la persona que lo publicó.">
+<meta property="og:image" content="https://adopcion.toca.pe/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://adopcion.toca.pe/perros-en-adopcion.html">
+<meta property="og:site_name" content="Animales en adopción">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="canonical" href="https://adopcion.toca.pe/perros-en-adopcion.html">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="tipografia/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="tipografia/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="animales.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="js/controlador.js">
+<link rel="modulepreload" href="js/modelo.js">
+<link rel="modulepreload" href="js/guardados.js">
+<link rel="modulepreload" href="js/efectos.js">
+<link rel="modulepreload" href="js/rueda.js">
+<link rel="modulepreload" href="js/vista/piezas.js">
+<link rel="modulepreload" href="js/vista/ficha.js">
+<link rel="modulepreload" href="js/vista/paginas.js">
+<link rel="stylesheet" href="css/estilos.css">
+<script src="js/partes.js"></script>
+</head>
+<body>
+<sitio-cabecera></sitio-cabecera>
+
+<main id="contenido">
+<header class="encabezado tono-2"><div class="ancho">
+  <h1>Perros en adopción</h1>
+  <div class="bajada"><p>Perros que hoy buscan casa en el Perú. Toca una foto para conocer a cada uno y ver quién lo publicó.</p>
+    <nav class="partes" aria-label="Filtrar esta lista"><a class="boton primario" id="filtrar" href="animales.html?especie=perro"><span>Filtrar los perros</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></i></a><a href="animales.html?especie=perro&amp;edad=menos-1">Cachorros</a><a href="animales.html?especie=perro&amp;tamano=peque%C3%B1o">Pequeños</a><a href="animales.html?especie=perro&amp;ciudad=Lima">En Lima</a></nav></div>
+</div></header>
+
+<section class="franja" aria-label="Perros en adopción">
+  <div class="ancho">
+    <div id="fallo" role="alert" hidden></div>
+    <!-- posicionar.mjs escribe aquí las tarjetas del día al publicar; si faltan, las pone el controlador. -->
+    <ul class="tarjetas" id="grupo" data-filtro="especie=perro"></ul>
+    <a class="boton primario" id="ver-todos" href="animales.html?especie=perro"><span>Ver todos los perros</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></i></a>
+  </div>
+</section>
+
+<section class="franja" aria-labelledby="t-antes-de">
+  <div class="ancho">
+    <h2 id="t-antes-de">Antes de adoptar un perro</h2>
+    <ul class="consejos">
+      <li><h3>¿Cuánto espacio necesita?</h3><p>Más que los metros de tu casa, cuentan los paseos y la compañía. Pregunta cuánta actividad necesita ese perro.</p></li>
+      <li><h3>¿Se llevará con mi familia?</h3><p>Cuenta si hay niños u otros animales en casa y pide conocerlo antes de decidir.</p></li>
+      <li><h3>¿Cachorro o adulto?</h3><p>Un cachorro pide más tiempo y paciencia. De un adulto ya se conocen su tamaño y su carácter.</p></li>
+    </ul>
+    <a class="mas" href="como-adoptar.html"><span>Ver cómo se adopta, paso a paso</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></i></a>
+  </div>
+</section>
+</main>
+
+<sitio-pie></sitio-pie>
+<sitio-ficha></sitio-ficha>
+<script type="module" src="js/controlador.js"></script>
+</body>
+</html>

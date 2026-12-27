@@ -31,7 +31,8 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 // nacimiento, se calcula y se escribe "unos 3 años"; null si no publica ninguno de los dos.
 function calcularEdad({ edad_publicada, nacimiento }, hoy) {
   const [, numero, unidad] = plano(edad_publicada).match(/(\d+)\s*(ano|mes)/) || [];
-  if (numero) {
+  // "3 meses" deja de ser cierto al mes siguiente: si también se sabe cuándo nació, manda la fecha.
+  if (numero && !(unidad === 'mes' && /20\d\d/.test(nacimiento))) {
     const aprox = /aprox/i.test(edad_publicada);
     return {
       anios: unidad === 'mes' ? numero / 12 : +numero,
@@ -61,10 +62,9 @@ function esAntiguo({ publicado }, hoy) {
 
 // Lo que la fuente publicó en un campo que se puede filtrar, siempre como lista.
 const datosDe = (a, campo) => [{ edad: a.grupoEdad, tamano: a.tamanos }[campo] ?? a[campo] ?? []].flat();
-const cumple = (a, campo, valor) => {
-  const datos = datosDe(a, campo);
-  return datos.length ? datos.includes(valor) : valor === 'sin-dato';
-};
+// La edad que falta ya viene anotada como "sin-dato".
+const calla = (a, campo) => !datosDe(a, campo).length || datosDe(a, campo).includes('sin-dato');
+const cumple = (a, campo, valor) => valor === 'sin-dato' ? calla(a, campo) : datosDe(a, campo).includes(valor);
 
 // Reparte las fuentes a lo largo de la lista, para que ningún albergue quede siempre al final.
 function intercalar(animales) {
@@ -92,15 +92,20 @@ export const hoy = () => Math.floor(Date.now() / 864e5);
 // Cada fuente escribe el tamaño a su manera ("Chico", "Mediana", "Grande (XL)"): aquí se dice siempre igual.
 const tamanoDe = tamanos => tamanos?.length ? tamanos.join(' a ') : null;
 
+// Si la fuente deja de responder a medias, la página avisa en vez de esperar sin fin.
+const ESPERA = 15e3;
+
 export class Animales {
   lista = [];
   actualizado = null;
 
   async cargar(url = 'animales.json') {
-    const r = await fetch(url);
+    const r = await fetch(url, { signal: AbortSignal.timeout(ESPERA) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const datos = await r.json();
     this.actualizado = new Date(datos.actualizado);
+    const conEsaDireccion = {};
+    for (const { url } of datos.animales) conEsaDireccion[url] = (conEsaDireccion[url] || 0) + 1;
     const lista = intercalar(datos.animales.map(a => {
       // Algunas fichas traen pegado el campo siguiente ("2019Sexo: Macho...").
       const nacimiento = a.nacimiento?.split(/Sexo:|Tamaño:/)[0].trim();
@@ -108,6 +113,8 @@ export class Animales {
       return {
         ...a, nacimiento, edad, grupoEdad: grupoDeEdad(edad), tamano: tamanoDe(a.tamanos),
         antiguo: esAntiguo(a, this.actualizado),
+        // Callejeritos no tiene una página por animal: todos llevan a la misma lista.
+        enLista: conEsaDireccion[a.url] > 1,
         // En Wukta publican particulares y algunas fotos son afiches con su teléfono.
         particular: a.fuente === 'Wukta',
         recorte: RECORTES_MALOS.has(a.id) ? null : a.recorte,
@@ -118,6 +125,19 @@ export class Animales {
     }));
     // Los avisos de más de seis meses van siempre al final, también al filtrar.
     this.lista = [...lista.filter(a => !a.antiguo), ...lista.filter(a => a.antiguo)];
+  }
+
+  // Las fotos de un animal según los datos publicados ahora. Sirve a una página que quedó abierta, o que
+  // el navegador armó con datos guardados. Si fallan varias a la vez, los datos se piden una sola vez.
+  async ponerAlDia(animal, url = 'animales.json') {
+    if (!this.nuevos || Date.now() - this.pedidos > 6e4) {
+      this.pedidos = Date.now();
+      this.nuevos = fetch(url, { cache: 'reload' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    }
+    const nuevo = (await this.nuevos)?.animales.find(a => a.id === animal.id);
+    if (!nuevo) return;
+    const { foto, foto_grande, proporcion, recorte } = nuevo;
+    Object.assign(animal, { foto, foto_grande, proporcion, recorte: RECORTES_MALOS.has(animal.id) ? null : recorte });
   }
 
   fuentes() {
@@ -138,7 +158,7 @@ export class Animales {
         sitio: new URL(animales[0].url).origin,
         // Quien tiene silueta sale entero y centrado en su foto: es la cara del albergue en Inicio.
         cara: animales.findLast(a => a.recorte) || animales.find(a => a.foto),
-        muestra: animales.filter(a => a.foto).slice(0, 3),
+        muestra: animales.filter(a => a.foto && !a.afiche).slice(0, 3),
       };
     }).sort((a, b) => b.cuantos - a.cuantos);
   }
@@ -147,9 +167,9 @@ export class Animales {
     return [...new Set(this.lista.map(a => a.ciudad).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
   }
 
-  // Cuántos animales quedarían con ese valor, sin tocar los demás filtros.
+  // Cuántos animales quedarían con ese valor, sin tocar los demás filtros. Solo los que lo indican.
   contar(filtros, campo, valor) {
-    return this.filtrar({ ...filtros, [campo]: valor }).length;
+    return this.filtrar({ ...filtros, incluir: '', [campo]: valor }).length;
   }
 
   // Quien representa a un grupo en las búsquedas rápidas: de albergue y, si se puede, con silueta (sale entero en su foto).
@@ -213,6 +233,11 @@ export class Animales {
     return [...grupo, ...turno.filter(a => !grupo.includes(a))].slice(0, cantidad);
   }
 
+  // Los de una página de búsqueda (perros-en-adopcion.html y las demás): de albergues y con foto.
+  paraBuscadores(filtro, cantidad) {
+    return this.filtrar(filtro).filter(a => a.foto && !a.particular && !a.antiguo).slice(0, cantidad);
+  }
+
   // Los que se ofrecen en Cómo adoptar, de a pocos: primero los que tienen silueta. Cambian cada día y cada vuelta trae a los siguientes.
   paraElegir(filtro, cantidad, vuelta = 0, dia = hoy()) {
     const girar = lista => lista.map((_, i) => lista[(dia * cantidad + i) % lista.length]);
@@ -244,42 +269,48 @@ export class Animales {
   // guardado(id) lo pone el controlador: quién está guardado en este navegador.
   guardado = () => false;
 
-  filtrar({ q = '', guardados = '', ...campos }) {
+  // recientes: sin los avisos de más de seis meses. incluir: también quienes no indican el dato pedido.
+  filtrar({ q = '', guardados = '', recientes = '', incluir = '', ...campos }) {
     const { pedidos, sueltas } = this.interpretar(q);
     const puestos = CAMPOS.filter(c => campos[c]);
     return this.lista.filter(a =>
       (!guardados || this.guardado(a.id)) &&
-      puestos.every(c => cumple(a, c, campos[c])) &&
+      (!recientes || !a.antiguo) &&
+      puestos.every(c => cumple(a, c, campos[c]) || incluir && calla(a, c)) &&
       sueltas.every(p => a.buscar.includes(` ${p}`)) &&
       // "perro o gato" acepta cualquiera de los dos. También vale el nombre: hay quien se llama Cachorro.
-      Object.entries(pedidos).every(([campo, terminos]) => terminos.some(({ palabra, valor }) =>
+      Object.entries(pedidos).every(([campo, terminos]) => incluir && calla(a, campo) || terminos.some(({ palabra, valor }) =>
         campo === 'ciudad' ? a.buscar.includes(` ${palabra}`)
           : cumple(a, campo, valor) || a.buscarNombre.includes(` ${palabra}`))));
   }
 
-  // Los que no indican su edad van después, y los avisos de más de seis meses siguen al final.
-  ordenar(animales, orden) {
+  // Los avisos de más de seis meses siguen siempre al final. Antes de ellos, los que se incluyeron sin indicar
+  // el dato pedido: no están en exactos.
+  ordenar(animales, orden, exactos) {
     const edad = (a, falta) => a.edad?.anios ?? falta;
     const comparar = {
       jovenes: (a, b) => edad(a, 99) - edad(b, 99),
       mayores: (a, b) => edad(b, -1) - edad(a, -1),
+      recientes: (a, b) => (b.publicado || '').localeCompare(a.publicado || ''),
       nombre: (a, b) => a.nombre.localeCompare(b.nombre, 'es'),
     }[orden];
-    return comparar ? [...animales].sort((a, b) => a.antiguo - b.antiguo || comparar(a, b)) : animales;
+    const grupo = a => 2 * a.antiguo + (exactos ? !exactos.has(a) : 0);
+    return comparar || exactos ? [...animales].sort((a, b) => grupo(a) - grupo(b) || (comparar?.(a, b) ?? 0)) : animales;
   }
 
-  // No indicar un dato no es no cumplir: por cada dato pedido, en los filtros o al escribir,
-  // cuántos animales quedan fuera solo porque su fuente no lo publica, y los filtros para verlos.
+  // No indicar un dato no es no cumplir: cuántos quedan fuera solo porque su fuente no publica
+  // lo que se pidió, en los filtros o al escribir, y qué datos callan.
   sinIndicar(filtros) {
-    const { pedidos } = this.interpretar(filtros.q || ''), vistos = new Set(this.filtrar(filtros));
-    return ['especie', 'edad', 'tamano', 'sexo', 'ciudad'].flatMap(campo => {
-      const puesto = filtros[campo] && filtros[campo] !== 'sin-dato';
-      if (!puesto && (filtros[campo] || !pedidos[campo])) return [];
-      const quitar = (pedidos[campo] || []).map(t => t.palabra);
-      const otros = { ...filtros, [campo]: 'sin-dato',
-        q: quitar.length ? palabras(filtros.q).filter(p => !quitar.includes(p) && !SIN_PESO.has(p)).join(' ') : filtros.q };
-      const cuantos = this.filtrar(otros).filter(a => !vistos.has(a)).length;
-      return cuantos ? [{ campo, cuantos, filtros: otros }] : [];
-    });
+    const vistos = new Set(this.filtrar({ ...filtros, incluir: '' }));
+    const otros = this.filtrar({ ...filtros, incluir: 'si' }).filter(a => !vistos.has(a));
+    const { pedidos } = this.interpretar(filtros.q || '');
+    const pide = c => pedidos[c] || filtros[c] && filtros[c] !== 'sin-dato';
+    return { cuantos: otros.length, campos: CAMPOS.filter(c => pide(c) && otros.some(a => calla(a, c))) };
+  }
+
+  // A dónde seguir cuando una palabra no da resultados: las ciudades con más animales y caracteres que sí aparecen.
+  ideas() {
+    return [...this.ciudadesConMas(3).map(ciudad => ({ texto: `En ${ciudad}`, filtros: { ciudad } })),
+      ...['tranquilo', 'cariñoso', 'juguetón'].filter(q => this.filtrar({ q }).length).map(q => ({ texto: q[0].toUpperCase() + q.slice(1), filtros: { q } }))];
   }
 }

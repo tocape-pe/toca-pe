@@ -2,7 +2,7 @@
 from .cliente import Cliente
 from .fuentes import FUENTES
 from .modelo import Repositorio
-from . import recortes
+from . import afiches, recortes
 
 RECORTES_POR_VEZ = 60
 
@@ -34,6 +34,10 @@ def actualizar(carpeta, limite=None, pausa=1.0):
         return cliente.foto(fuente.miniatura(animal["fotos"][0]))
 
     nuevas, borradas = repositorio.guardar_fotos(animales, descargar, fallas)
+    try:
+        repositorio.marcar_afiches(animales, anteriores, afiches.Lector() if afiches.disponible() else None)
+    except Exception as e:  # sin esto se publican las fotos como están
+        fallas.append(f"afiches: {e}")
     recortador = None
     try:
         recortador = recortes.Recortador() if recortes.disponible() else None
@@ -52,6 +56,7 @@ def actualizar(carpeta, limite=None, pausa=1.0):
         "Nuevos": [x["nombre"] for x in animales if x["id"] not in anteriores],
         "Ya no están": [x["nombre"] for i, x in anteriores.items() if i not in ids],
         "Con silueta": sum(bool(a.get("recorte")) for a in animales),
+        "Afiches": sum(bool(a.get("afiche")) for a in animales),
         "Fotos nuevas": nuevas,
         "Fotos borradas": borradas,
         "Fallas": fallas,

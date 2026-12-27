@@ -47,11 +47,43 @@ export function enlace(texto, clase, url) {
   return a;
 }
 
+export const HUELLA = 'M12 12.500c-2.800 0-5.200 2.600-5.200 4.900 0 1.600 1.200 2.600 2.700 2.600 1 0 1.600-.4 2.500-.4s1.500.4 2.500.4c1.500 0 2.700-1 2.700-2.600 0-2.300-2.400-4.900-5.200-4.900ZM3 11.500a1.700 2.100 0 1 0 3.400 0 1.700 2.100 0 1 0-3.400 0M7.300 6.500a1.700 2.200 0 1 0 3.400 0 1.700 2.200 0 1 0-3.400 0M13.300 6.500a1.700 2.200 0 1 0 3.400 0 1.700 2.200 0 1 0-3.400 0M17.600 11.500a1.700 2.100 0 1 0 3.400 0 1.700 2.100 0 1 0-3.400 0';
+// Lo que se ve si una foto no llega: una huella en vez del cuadro roto del navegador.
+const SIN_FOTO = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -24 72 72" width="720" height="720"><path fill="#ece3db" d="M-24-24h72v72h-72z"/><path fill="#cbbcaf" d="${HUELLA}"/></svg>`)}`;
+
+// Cada publicación puede borrar o mover fotos, y una página ya abierta sigue pidiendo las de antes.
+// Si una falla, se piden los datos nuevos y se prueba otra vez. Cómo pedirlos lo decide el controlador.
+let ponerAlDia = async () => {};
+export const alPerderFoto = accion => { ponerAlDia = accion; };
+const direccionDe = (animal, campo) => campo === 'recorte' ? animal.recorte?.foto : animal[campo];
+
+// campos: los tamaños que sirven en ese lugar, del preferido al último recurso.
+export function cuidarFoto(img, animal, campos) {
+  const probadas = new Set();
+  const revisar = async () => {
+    probadas.add(img.getAttribute('src'));
+    await ponerAlDia(animal);
+    if (img.onerror !== revisar) return; // mientras tanto pasó a mostrar a otro animal
+    const campo = campos.find(c => direccionDe(animal, c) && !probadas.has(direccionDe(animal, c)));
+    if (img.classList.contains('silueta') && campo !== 'recorte') img.classList.replace('silueta', 'sin-recorte');
+    if (!campo) img.onerror = null;
+    img.src = campo ? direccionDe(animal, campo) : SIN_FOTO;
+  };
+  img.onerror = revisar;
+}
+
 export function foto(animal, { grande = false, pronto = false } = {}) {
   if (!animal.foto) return nodo('span', 'Sin foto', 'sinfoto');
+  // Un afiche se vería cortado y con el teléfono de una persona a la vista: entero, solo en la ficha.
+  if (animal.afiche) {
+    const aviso = nodo('span', '', 'sinfoto');
+    aviso.append(icono(HUELLA), nodo('span', 'Ver afiche'));
+    return aviso;
+  }
   const img = nodo('img');
   if (!pronto) img.loading = 'lazy';
   img.alt = '';
+  cuidarFoto(img, animal, grande ? ['foto_grande', 'foto'] : ['foto']);
   img.src = grande && animal.foto_grande || animal.foto;
   return img;
 }
@@ -79,6 +111,7 @@ export function silueta(animal, pronto = false) {
   if (pronto) img.fetchPriority = 'high';
   else img.loading = 'lazy';
   img.alt = '';
+  cuidarFoto(img, animal, ['recorte', 'foto_grande', 'foto']);
   img.src = animal.recorte.foto;
   return img;
 }
@@ -110,26 +143,56 @@ export async function copiar(texto, boton) {
   setTimeout(() => { letrero.textContent = antes; }, 3500);
 }
 
+// La ficha en esta web. La dirección sale de la etiqueta canonical, que siempre es la pública.
+const fichaDe = ({ id }) => {
+  const base = document.querySelector('link[rel=canonical]')?.href || document.baseURI;
+  return new URL(`animales.html#${new URLSearchParams({ animal: id })}`, base).href;
+};
+// Donde quien lo publicó reconoce al animal. Si su sitio solo tiene una lista general, sirve más la ficha de aquí.
+const referenciaDe = animal => animal.enLista ? fichaDe(animal) : animal.url;
+
+// El mensaje para quien lo publicó, igual en la ficha y en la guía. partes: saludo, preguntas y enlace.
+export const mensajePara = (animal, preguntas) => ({
+  saludo: `Hola${animal ? `, vi a ${animal.nombre} en ${animal.fuente} y` : ','} me interesa adoptar.${preguntas.length ? ' Quisiera saber:' : ''}`,
+  preguntas,
+  enlace: animal ? referenciaDe(animal) : '',
+});
+export const enTexto = ({ saludo, preguntas, enlace: url }) =>
+  [saludo, ...preguntas.map(p => `- ${p}`), ...(url ? ['', `Aquí se ve: ${url}`] : [])].join('\n');
+
 // Lo que se envía para que alguien conozca a un animal: solo con los datos que la fuente publica.
-function presentacion({ nombre, edad, ciudad }) {
+function presentacion(animal) {
+  const { nombre, edad, ciudad } = animal;
   const datos = [edad && `tiene ${edad.texto.toLowerCase()}`, ciudad && `está en ${ciudad}`].filter(Boolean).join(' y ');
-  return `${nombre} busca un hogar. ${datos && `${mayus(datos)}. `}Mira su publicación:`;
+  return `${nombre} busca un hogar.${datos && ` ${mayus(datos)}.`}${animal.antiguo ? ` ${antiguedad(animal)}: hay que preguntar si sigue disponible.` : ''}`;
 }
-export const porWhatsApp = animal => `https://wa.me/?text=${encodeURIComponent(`${presentacion(animal)} ${animal.url}`)}`;
+export const porWhatsApp = animal => 'https://wa.me/?text=' + encodeURIComponent(
+  `${presentacion(animal)}\n\nMira su ficha: ${fichaDe(animal)}\n\nLo publicó ${animal.fuente}: ${animal.url}`);
 
 // Los guardados, en un solo mensaje para la familia. Hasta 20, para que el enlace no sea larguísimo.
 export const listaPorWhatsApp = animales => 'https://wa.me/?text=' + encodeURIComponent([
   animales.length === 1 ? 'Me gustó este animal en adopción:' : 'Me gustaron estos animales en adopción:',
-  ...animales.slice(0, 20).map(a => `${a.nombre}, en ${a.fuente}: ${a.url}`)].join('\n\n'));
+  ...animales.slice(0, 20).map(a => `${a.nombre}, de ${a.fuente}: ${fichaDe(a)}`)].join('\n\n'));
 
 // "hembra, pequeña". La edad va aparte, sobre la foto.
 export const rasgosDe = a => [a.sexo, a.sexo === 'Hembra' ? a.tamano?.replace(/o\b/g, 'a') : a.tamano]
   .filter(Boolean).join(', ').toLowerCase();
 
-export function retrato(animal) {
+// Lleva a la ficha. Es un enlace de verdad: se puede abrir en otra pestaña o copiar. Un toque normal la abre aquí mismo.
+function haciaFicha(animal, clase) {
+  const a = enlace('', clase, `animales.html#${new URLSearchParams({ animal: animal.id })}`);
+  a.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    abrir(animal, a);
+  });
+  return a;
+}
+
+export function retrato(animal, pronto = true) {
   const li = nodo('li'), boton = botonNuevo('', '', () => abrir(animal, boton));
   const marco = nodo('span', '', 'marco');
-  marco.append(foto(animal, { pronto: true }));
+  marco.append(foto(animal, { pronto }));
   boton.append(marco, nodo('b', animal.nombre));
   li.append(boton);
   return li;
@@ -138,7 +201,7 @@ export function retrato(animal) {
 const CORAZON = 'M12 20s-7.500-4.500-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10Z';
 
 export function tarjeta(animal) {
-  const li = nodo('li', '', 'animal'), boton = botonNuevo('', 'tarjeta', () => abrir(animal, boton));
+  const li = nodo('li', '', 'animal'), boton = haciaFicha(animal, 'tarjeta');
   const marco = nodo('span', '', 'marco'), pie = nodo('span', '', 'pie'), origen = nodo('span', '', 'origen');
   marco.append(foto(animal));
   // Asoma al pasar el cursor: lo que ayuda a decidir si abrir la ficha.
@@ -171,7 +234,7 @@ export function corazonDe(animal) {
 
 // Uno en grande: su silueta y lo primero que cuenta de sí. Abre la misma ficha.
 export function protagonista(animal) {
-  const li = nodo('li', '', 'animal protagonista'), boton = botonNuevo('', 'grande', () => abrir(animal, boton));
+  const li = nodo('li', '', 'animal protagonista'), boton = haciaFicha(animal, 'grande');
   const texto = nodo('span', '', 'presenta'), rasgos = nodo('span', '', 'rasgos');
   rasgos.append(...[animal.edad?.texto, ...rasgosDe(animal).split(', '), animal.ciudad].filter(Boolean).map(r => nodo('span', mayus(r))));
   const ver = nodo('span', '', 'boton primario');

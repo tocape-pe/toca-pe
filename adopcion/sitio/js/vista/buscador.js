@@ -24,12 +24,20 @@ export function medirTanda() {
 }
 const NINGUNO = Object.fromEntries(FILTROS.map(f => [f, '']));
 // Todo lo que la dirección puede traer, vacío.
-export const NADA = { ...NINGUNO, guardados: '', orden: '', ver: '' };
+export const NADA = { ...NINGUNO, guardados: '', recientes: '', incluir: '', orden: '', ver: '' };
+// Lo que quita "Quitar filtros".
+const LIMPIO = { ...NINGUNO, recientes: '', incluir: '' };
 
 const form = $('filtros'), barra = $('grupos');
-const ANCHA = matchMedia('(min-width:961px)'); // con los filtros en la barra
+const ANCHA = matchMedia('(min-width:60.0625em)'); // con los filtros en la barra
+const orden = document.querySelector('.orden');
 const radios = campo => [...form.elements].filter(e => e.type === 'radio' && (campo ? e.name === campo : e.name in GRUPOS));
-let omitidos = [];
+
+// En el celular, ordenar va dentro del panel de filtros: así entran más animales en la primera pantalla.
+function ubicarOrden() {
+  if (ANCHA.matches) document.querySelector('.resumen').insertBefore(orden, $('vistas'));
+  else form.insertBefore(orden, barra);
+}
 
 export function leerFiltros() {
   const datos = new FormData(form);
@@ -82,6 +90,7 @@ export function mostrarOpciones({ ciudad, fuente }) {
   });
   $('especies').replaceChildren(especie);
   barra.replaceChildren(...otros);
+  ubicarOrden();
 }
 
 // Un filtro abierto a la vez: al abrir uno se cierra el anterior.
@@ -91,6 +100,7 @@ function desplegar(filtro) {
     f.firstElementChild.ariaExpanded = f === filtro;
   }
   filtro?.querySelector('input:checked').focus({ preventScroll: true });
+  if (!ANCHA.matches) filtro?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.filtro')) desplegar(null); });
 barra.addEventListener('focusout', e => { if (e.relatedTarget && !e.relatedTarget.closest('.filtro.abierto')) desplegar(null); });
@@ -109,16 +119,29 @@ barra.addEventListener('click', e => {
   abierto.firstElementChild.focus({ preventScroll: true });
 });
 
-// Búsquedas que se hacen en un toque, cada una con la foto de un animal que la cumple. Tocar otra vez la quita.
-// contar y ejemplo reciben (campo, valor) y respetan los demás filtros puestos.
+// En el panel no se ve "Cualquiera": tocar de nuevo lo elegido lo quita.
+let marcado = null;
+barra.addEventListener('pointerdown', e => { marcado = e.target.closest('label')?.querySelector('input:checked') || null; });
+barra.addEventListener('click', e => {
+  if (ANCHA.matches || e.target !== marcado || !e.target.value) return;
+  marcado = null;
+  ponerFiltros({ [e.target.name]: '' });
+  barra.dispatchEvent(new Event('input', { bubbles: true }));
+});
+
+// Búsquedas que se hacen en un toque, cada una con la foto de un animal que la cumple. Son para empezar:
+// con algún filtro puesto se retiran, porque la barra ya dice qué está elegido.
+// contar y ejemplo reciben (campo, valor).
 let ATAJOS = [];
 export function ponerAtajos(ciudades, accion) {
-  ATAJOS = [['edad', 'menos-1', 'Cachorros'], ['edad', '8-mas', 'Mayores'], ['tamano', 'pequeño', 'Pequeños'], ['tamano', 'grande', 'Grandes'],
-    ...ciudades.map(c => ['ciudad', c, `En ${c}`])];
+  const [primera, ...otras] = ciudades.map(c => ['ciudad', c, `En ${c}`]);
+  ATAJOS = [...(primera ? [primera] : []), ['edad', 'menos-1', 'Cachorros'], ['edad', '8-mas', 'Mayores'], ['tamano', 'pequeño', 'Pequeños'], ['tamano', 'grande', 'Grandes'],
+    ...otras];
   $('atajos').replaceChildren(...ATAJOS.map(([campo, valor, texto]) => {
     const li = nodo('li'), boton = botonNuevo('', 'atajo', () => {
-      ponerFiltros({ [campo]: boton.ariaPressed === 'true' ? '' : valor });
+      ponerFiltros({ [campo]: valor });
       accion();
+      $('cuenta').focus({ preventScroll: true });
     }), letrero = nodo('span');
     letrero.append(nodo('b', texto), nodo('small'));
     boton.append(nodo('span', '', 'cara'), letrero);
@@ -126,12 +149,13 @@ export function ponerAtajos(ciudades, accion) {
     return li;
   }));
 }
-function mostrarAtajos(filtros, contar, ejemplo) {
+function mostrarAtajos(ver, contar, ejemplo) {
+  $('atajos').hidden = !ver;
+  if (!ver) return;
   for (const [i, [campo, valor]] of ATAJOS.entries()) {
     const boton = $('atajos').children[i].firstElementChild, [cara, letrero] = boton.children;
     const n = contar(campo, valor), animal = ejemplo(campo, valor);
-    boton.ariaPressed = filtros[campo] === valor;
-    boton.disabled = !n && filtros[campo] !== valor;
+    boton.disabled = !n;
     letrero.lastChild.textContent = cuantos(n);
     if (cara.dataset.animal === animal?.id) continue;
     cara.dataset.animal = animal?.id || '';
@@ -149,19 +173,15 @@ export function alFiltrar(accion) {
   const poner = valores => { ponerFiltros(valores); accion(); $('cuenta').focus({ preventScroll: true }); };
   // Dentro del panel no se cierra ni se mueve nada: se puede seguir eligiendo.
   $('limpiar').addEventListener('click', () => {
-    ponerFiltros(NINGUNO);
+    ponerFiltros(LIMPIO);
     accion();
     barra.querySelector('input').focus();
   });
-  $('quitar-todos').addEventListener('click', () => poner(NINGUNO));
-  $('sin-datos').addEventListener('click', e => {
-    const boton = e.target.closest('button');
-    if (boton) poner(omitidos.find(o => o.campo === boton.dataset.campo).filtros);
-  });
-  for (const zona of [$('vacio'), $('elegidos')]) {
+  $('quitar-todos').addEventListener('click', () => poner(LIMPIO));
+  for (const zona of [$('vacio'), $('elegidos'), $('notas')]) {
     zona.addEventListener('click', e => {
       const boton = e.target.closest('button');
-      if (boton) poner(boton.dataset.campo ? { [boton.dataset.campo]: boton.dataset.valor } : NINGUNO);
+      if (boton) poner(JSON.parse(boton.dataset.poner));
     });
   }
 }
@@ -191,16 +211,22 @@ export function mostrarFallo(reintentar) {
   $('vacio').setAttribute('role', 'alert');
 }
 
-function botonDeFiltro(texto, campo, valor, clase) {
+// valores: los filtros que cambia ese botón.
+function botonDeFiltro(texto, valores, clase) {
   const boton = botonNuevo(texto, clase);
-  Object.assign(boton.dataset, { campo, valor });
+  boton.dataset.poner = JSON.stringify(valores);
   return boton;
 }
 
-function separador(n) {
-  const li = nodo('li', '', 'separador');
-  li.append(nodo('h3', n === 1 ? '1 aviso de más de seis meses' : `${n} avisos de más de seis meses`),
-    nodo('p', 'Siguen publicados, pero algunos animales quizá ya encontraron hogar. Pregunta primero si siguen disponibles.'));
+const o = new Intl.ListFormat('es', { type: 'disjunction' });
+const CALENDARIO = 'M4 6.500h16V20H4zM4 11h16M8.500 4v4M15.500 4v4';
+const avisos = n => n === 1 ? '1 aviso de más de seis meses' : `${n} avisos de más de seis meses`;
+const callan = (n, campos) => `${n === 1 ? 'no indica' : 'no indican'} su ${o.format(campos.map(c => DATOS[c]))}`;
+
+function separador(clase, titulo, texto) {
+  const li = nodo('li', '', `separador ${clase}`);
+  if (clase === 'viejos') li.append(icono(CALENDARIO));
+  li.append(nodo('h3', titulo), nodo('p', texto));
   return li;
 }
 
@@ -221,11 +247,41 @@ function frase(n, f) {
   return partes.filter(Boolean).join(' ');
 }
 
-// Las tarjetas de una tanda a otra, con el aviso donde empiezan los más antiguos.
-function tarjetas(animales, desde, hasta) {
-  const antiguos = animales.filter(a => a.antiguo).length;
-  return animales.slice(desde, hasta)
-    .flatMap((a, i) => antiguos && desde + i === animales.length - antiguos ? [separador(antiguos), tarjeta(a)] : tarjeta(a));
+// Las tarjetas de una tanda a otra, con un letrero donde empiezan los que no indican lo pedido y los más antiguos.
+// exactos: si se incluyó a quienes no lo indican, los que sí cumplen.
+function tarjetas(animales, desde, hasta, exactos) {
+  const viejos = animales.findIndex(a => a.antiguo), dudosos = exactos ? animales.findIndex(a => !a.antiguo && !exactos.has(a)) : -1;
+  return animales.slice(desde, hasta).flatMap((a, i) => {
+    if (desde + i === viejos) {
+      return [separador('viejos', avisos(animales.length - viejos),
+        'Siguen publicados, pero algunos animales quizá ya encontraron hogar. Pregunta primero si siguen disponibles.'), tarjeta(a)];
+    }
+    if (desde + i === dudosos) {
+      const n = animales.filter(x => !x.antiguo && !exactos.has(x)).length;
+      return [separador('dudosos', n === 1 ? '1 animal que podría encajar' : `${n} animales que podrían encajar`, 'Quien los publicó no indica todo lo que buscas. Pregúntale antes de decidir.'), tarjeta(a)];
+    }
+    return tarjeta(a);
+  });
+}
+
+// Debajo del título: cuántos avisos son antiguos y cuántos quedan fuera por falta de datos, con su botón al lado.
+function mostrarNotas(animales, f, { exactos, sinIndicar, ocultos, filtrada }) {
+  const viejos = animales.filter(a => a.antiguo).length, n = animales.length, notas = [];
+  const nota = (texto, boton, valores, clase = '') => {
+    const p = nodo('p', `${texto} `, clase);
+    if (boton) p.append(botonDeFiltro(boton, valores, 'enlace'));
+    notas.push(p);
+  };
+  if (ocultos) nota(`No se ${ocultos === 1 ? 'muestra' : 'muestran'} ${avisos(ocultos)}.`, ocultos === 1 ? 'Mostrarlo' : 'Mostrarlos', { recientes: '' });
+  else if (viejos && viejos === n) nota(n === 1 ? 'Su aviso tiene más de seis meses.' : 'Todos sus avisos tienen más de seis meses.');
+  else if (viejos) {
+    nota(filtrada ? `${viejos} de ${n} ${viejos === 1 ? 'tiene un aviso' : 'tienen avisos'} de más de seis meses.` : `Y ${avisos(viejos)} por confirmar.`,
+      viejos === 1 ? 'Ocultarlo' : 'Ocultarlos', { recientes: 'si' });
+  }
+  const { cuantos: faltan, campos } = sinIndicar;
+  if (faltan && exactos) nota(`Se ${faltan === 1 ? 'suma 1 que' : `suman ${faltan} que`} ${callan(faltan, campos)}.`, faltan === 1 ? 'Quitarlo' : 'Quitarlos', { incluir: '' });
+  else if (faltan) nota(`${faltan === 1 ? '1 animal más' : `${faltan} animales más`} ${callan(faltan, campos)}.`, faltan === 1 ? 'Incluirlo' : 'Incluirlos', { incluir: 'si' });
+  $('notas').replaceChildren(...notas);
 }
 
 function mostrarAvance(total, tandas) {
@@ -238,8 +294,8 @@ function mostrarAvance(total, tandas) {
   boton.firstElementChild.textContent = `Ver ${Math.min(porTanda, faltan)} más`;
 }
 
-export function sumarTanda(animales, tandas) {
-  const nuevas = tarjetas(animales, (tandas - 1) * porTanda, tandas * porTanda);
+export function sumarTanda(animales, tandas, exactos) {
+  const nuevas = tarjetas(animales, (tandas - 1) * porTanda, tandas * porTanda, exactos);
   $('lista').append(...nuevas);
   mostrarAvance(animales.length, tandas);
   $('cuenta-voz').textContent = $('van').textContent;
@@ -261,8 +317,8 @@ export function mostrarIdos(idos, quitar) {
 }
 
 // contar(campo, valor) dice cuántos animales quedarían al cambiar solo ese filtro.
-// sinIndicar: por cada dato pedido, cuántos quedan fuera porque su fuente no lo publica.
-export function mostrarLista(animales, total, { tandas, contar, ejemplo, sinIndicar, sugeridos }) {
+// sinIndicar: cuántos quedan fuera porque su fuente no publica lo pedido. ocultos: los avisos antiguos que no se muestran.
+export function mostrarLista(animales, { tandas, contar, ejemplo, exactos, sinIndicar, ocultos, sugeridos, ideas }) {
   const f = leerFiltros(), n = animales.length;
   const activos = FILTROS.filter(c => f[c]);
   const nombre = c => c === 'q' ? `“${f.q}”` : f[c] === 'sin-dato' ? `${GRUPOS[c].titulo} sin indicar` : GRUPOS[c].opciones[f[c]];
@@ -278,10 +334,12 @@ export function mostrarLista(animales, total, { tandas, contar, ejemplo, sinIndi
     boton.firstElementChild.textContent = f[c] ? nombre(c) : GRUPOS[c].titulo;
     boton.ariaLabel = f[c] ? `${GRUPOS[c].titulo}: ${nombre(c)}` : GRUPOS[c].titulo;
   }
-  mostrarAtajos(f, contar, ejemplo);
+  const filtrada = !!activos.length || !!f.guardados;
+  mostrarAtajos(!filtrada, contar, ejemplo);
   $('activos').textContent = activos.filter(c => c !== 'q' && c !== 'especie').length || '';
   $('cuenta').textContent = !n ? f.guardados && !activos.length ? 'Tus guardados' : 'Sin resultados'
-    : activos.length || f.guardados ? frase(n, f) : `${cuantos(total)} buscan casa`;
+    : filtrada ? frase(exactos ? exactos.size : n, f) : `${cuantos(animales.filter(a => !a.antiguo).length)} buscan casa`;
+  mostrarNotas(animales, f, { exactos, sinIndicar, ocultos, filtrada });
   $('cuenta-voz').textContent = n ? $('cuenta').textContent : 'Ningún animal coincide'; // el título no puede ser a la vez aviso para lectores de pantalla
   $('limpiar').hidden = !activos.length;
   $('quitar-todos').hidden = !activos.length;
@@ -294,27 +352,19 @@ export function mostrarLista(animales, total, { tandas, contar, ejemplo, sinIndi
   if (f.guardados && n) $('enviar-guardados').href = listaPorWhatsApp(animales);
   $('salir-guardados').hidden = !f.guardados || !n && !activos.length;
   const uno = f.ver === 'uno' && n > 0;
-  document.querySelector('.orden').hidden = $('vistas').hidden = n < 2;
+  orden.hidden = $('vistas').hidden = n < 2;
   $('lista').hidden = uno;
   $('baraja').hidden = !uno;
   $('ver-panel').textContent = n ? `Ver ${cuantos(n)}` : 'Ningún animal coincide';
   // Lo elegido se ve, y se quita, justo encima de la lista.
   $('elegidos').replaceChildren(...activos.filter(c => c !== 'especie').map(c => {
-    const b = botonDeFiltro(nombre(c), c, '', 'elegido');
+    const b = botonDeFiltro(nombre(c), { [c]: '' }, 'elegido');
+    b.dataset.campo = c;
     b.ariaLabel = `Quitar ${nombre(c)}`;
     return b;
   }));
-  omitidos = sinIndicar;
-  $('sin-datos').replaceChildren(...omitidos.map(({ campo, cuantos: otros }) => {
-    const p = nodo('p', `${otros === 1 ? '1 animal más no indica' : `${otros} animales más no indican`} su ${DATOS[campo]} y podría${otros === 1 ? '' : 'n'} encajar contigo. `);
-    const b = botonDeFiltro(otros === 1 ? 'Verlo' : 'Verlos', campo, 'sin-dato', 'enlace');
-    b.ariaLabel = `${b.textContent}: no ${otros === 1 ? 'indica' : 'indican'} su ${DATOS[campo]}`;
-    p.append(b);
-    return p;
-  }));
-
   $('lista').removeAttribute('aria-busy');
-  $('lista').replaceChildren(...tarjetas(animales, 0, tandas * porTanda));
+  $('lista').replaceChildren(...tarjetas(animales, 0, tandas * porTanda, exactos));
   mostrarAvance(n, tandas);
   if (uno) $('mas').hidden = true;
 
@@ -327,20 +377,30 @@ export function mostrarLista(animales, total, { tandas, contar, ejemplo, sinIndi
     return;
   }
   const salidas = activos.map(c => [c, contar(c, '')]).filter(([, quedan]) => quedan)
-    .map(([c, quedan]) => botonDeFiltro(`Quitar ${nombre(c)} (${cuantos(quedan)})`, c, '', 'boton claro'));
+    .map(([c, quedan]) => botonDeFiltro(`Quitar ${nombre(c)} (${cuantos(quedan)})`, { [c]: '' }, 'boton claro'));
+  // Una sola palabra sin resultados: no hay filtros que quitar, así que se ofrece por dónde seguir.
+  if (activos.length === 1 && f.q && !f.guardados) {
+    const caja = nodo('div', '', 'ideas');
+    caja.append(...ideas().map(({ texto, filtros }) => botonDeFiltro(texto, { ...LIMPIO, ...filtros }, 'boton claro')));
+    $('vacio').replaceChildren(nodo('h3', `No encontramos “${f.q}”`),
+      nodo('p', 'Puedes buscar por nombre, ciudad o carácter. Hoy sí hay animales en estas búsquedas:'), caja,
+      botonDeFiltro('Ver todos los animales', LIMPIO, 'boton primario'));
+    return;
+  }
+  const ofrecer = activos.length > 1 && salidas.length > 0; // con un solo filtro, quitarlo es quitar todos
   $('vacio').replaceChildren(nodo('h3', 'Ningún animal cumple todo a la vez'),
-    nodo('p', salidas.length > 1 ? 'Quita uno de estos filtros para volver a ver animales.' : 'Prueba con otra palabra o quita los filtros.'),
-    ...(salidas.length > 1 ? salidas : []), botonNuevo('Quitar todos los filtros', 'boton primario'));
+    nodo('p', ofrecer ? 'Quita uno de estos filtros para volver a ver animales.' : 'Prueba con otra palabra o quita los filtros.'),
+    ...(ofrecer ? salidas : []), botonDeFiltro('Quitar todos los filtros', LIMPIO, 'boton primario'));
 }
 
 // Con el panel de filtros abierto, el tabulador da la vuelta dentro de él.
 form.addEventListener('keydown', e => {
   if (e.key !== 'Tab' || !form.matches(':popover-open')) return;
-  const paradas = [...form.querySelectorAll('button, input:checked')].filter(p => p.checkVisibility());
+  const paradas = [...form.querySelectorAll('button, select, input:checked')].filter(p => p.checkVisibility());
   const orilla = paradas.at(e.shiftKey ? 0 : -1);
   if (document.activeElement !== orilla) return;
   e.preventDefault();
   paradas.at(e.shiftKey ? -1 : 0).focus();
 });
 // Si la ventana se agranda con el panel abierto, los filtros vuelven a su lugar.
-ANCHA.addEventListener('change', () => { desplegar(null); if (ANCHA.matches && form.matches(':popover-open')) form.hidePopover(); });
+ANCHA.addEventListener('change', () => { ubicarOrden(); desplegar(null); if (ANCHA.matches && form.matches(':popover-open')) form.hidePopover(); });
