@@ -19,6 +19,8 @@
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/estilos.css">
+<script src="js/partes.js"></script>
 <link rel="preload" href="tipografia/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="tipografia/nunito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="animales.json" as="fetch" crossorigin>
@@ -30,8 +32,7 @@
 <link rel="modulepreload" href="js/vista/piezas.js">
 <link rel="modulepreload" href="js/vista/ficha.js">
 <link rel="modulepreload" href="js/vista/paginas.js">
-<link rel="stylesheet" href="css/estilos.css">
-<script src="js/partes.js"></script>
+<link rel="modulepreload" href="js/vista/fuentes.js">
 </head>
 <body>
 <sitio-cargador></sitio-cargador>
@@ -81,12 +82,13 @@
           <label><input type="checkbox" name="pregunta" value="¿Sigue disponible?" checked><span>Si sigue disponible</span></label>
           <label><input type="checkbox" name="pregunta" value="¿Qué requisitos piden para adoptar?" checked><span>Los requisitos</span></label>
           <label><input type="checkbox" name="pregunta" value="¿Cómo se lleva con niños y con otros animales?" checked><span>Niños y otros animales</span></label>
-          <label><input type="checkbox" name="pregunta" value="¿Está vacunado y esterilizado?" checked><span>Vacunas y esterilización</span></label>
+          <label><input type="checkbox" name="pregunta" value="¿Está vacunado y esterilizado?" checked data-salud><span>Vacunas y esterilización</span></label>
           <label><input type="checkbox" name="pregunta" value="¿Necesita algún cuidado especial?"><span>Cuidados especiales</span></label>
           <label><input type="checkbox" name="pregunta" value="¿Puedo ir a conocerlo?"><span>Si puedo visitarlo</span></label>
         </fieldset></form>
         <div class="g-carta"><p class="g-para" id="para">Tu mensaje</p>
           <div class="mensaje" id="mensaje"></div>
+          <p class="g-como" id="g-como"></p>
           <p class="g-acciones"><button type="button" class="boton primario" id="copiar"><span>Copiar el mensaje</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></svg></i></button><a class="boton claro" id="publicacion" href="animales.html" target="_blank" rel="noopener" hidden><span></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9.500 7H17v7.500"/></svg></i></a></p></div>
       </div>
     </section>

@@ -9,7 +9,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from ..cliente import Saturado
-from ..modelo import nuevo_animal, sin_tildes
+from ..modelo import normalizar_tamano, nuevo_animal, sin_tildes
 
 NOMBRE = "WUF"
 BASE = "https://www.wuf.pe"
@@ -77,6 +77,21 @@ def leer_ficha(html):
     if isinstance(imagenes, dict):
         imagenes = [imagenes]
     ficha["fotos"] = [i["contentUrl"] for i in imagenes if i.get("contentUrl")]
+    return separar_pegados(ficha)
+
+
+def separar_pegados(ficha):
+    """Algunas fichas traen varios datos en una sola línea: "2019Sexo: MachoTamaño: Pequeño...". Cada uno va a su campo."""
+    titulos = r"(Sexo|Tamaño(?: estimado)?|Estado de salud(?: actual)?|Llegada al albergue)\s*:"
+    for origen in [campo for _, campo in CAMPOS]:
+        partes = re.split(titulos, ficha.get(origen) or "")
+        if len(partes) == 1:
+            continue
+        ficha[origen] = partes[0].strip() or None
+        for titulo, valor in zip(partes[1::2], partes[2::2]):
+            campo = next(c for patron, c in CAMPOS if re.search(patron, sin_tildes(titulo)))
+            if valor.strip() and not ficha.get(campo):
+                ficha[campo] = valor.strip()
     return ficha
 
 
@@ -135,7 +150,9 @@ def leer(cliente, anteriores, limite=None):
         if ficha:
             ficha["leido"] = date.today().isoformat()
         elif f"wuf:{slug}" in anteriores:
-            resultado.append(anteriores[f"wuf:{slug}"])
+            anterior = separar_pegados(anteriores[f"wuf:{slug}"])
+            anterior["tamanos"] = normalizar_tamano(anterior["tamano"])
+            resultado.append(anterior)
             continue
         else:
             ficha = {"fotos": t["fotos"]}  # aún sin ficha: se muestra con lo que trae el listado

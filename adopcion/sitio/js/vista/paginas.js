@@ -1,5 +1,6 @@
 // Vista: lo que cambia cada día en Inicio, Albergues, Cómo adoptar y Ayudar.
-import { $, mayus, cuantos, nodo, botonNuevo, enlace, icono, flecha, foto, retrato, tarjeta, protagonista, silueta, figura, abrir, copiar, porWhatsApp, mensajePara, enTexto, cuidarFoto, LUGAR, HUELLA } from './piezas.js';
+import { quienEs, comoEscribir } from './fuentes.js';
+import { $, cuantos, nodo, botonNuevo, enlace, icono, flecha, foto, retrato, tarjeta, protagonista, silueta, figura, abrir, copiar, porWhatsApp, mensajePara, preguntaDeSalud, edadDe, textosDeGrupo, enTexto, cuidarFoto, LUGAR, HUELLA } from './piezas.js';
 
 // Los grupos que se pueden mirar en Inicio: el filtro que usan, su nombre y qué incluyen. El primero empieza elegido.
 const GRUPOS = [
@@ -10,7 +11,12 @@ const GRUPOS = [
   ['ciudad=Lima', 'En Lima', 'Perros y gatos'],
 ];
 
+const juntar = new Intl.ListFormat('es');
+
 export function mostrarPie(fecha, fuentes) {
+  const callan = fuentes.filter(f => f.sinRespuesta).map(f => f.fuente);
+  $('sin-respuesta').hidden = !callan.length;
+  $('sin-respuesta').textContent = `Hoy no ${callan.length === 1 ? 'respondió' : 'respondieron'} ${juntar.format(callan)}: sus avisos son de una lectura anterior.`;
   $('fecha').textContent = `Actualizado el ${fecha.toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'long', timeStyle: 'short' })}`;
   $('origenes').replaceChildren(...fuentes.map(({ fuente, cuantos: n }) => {
     const li = nodo('li'), a = enlace(fuente, '', deFuente(fuente));
@@ -31,10 +37,10 @@ export function mostrarSiluetas(animales) {
   }));
 }
 
-// Inicio: la portada y cuántos animales hay hoy. Los avisos antiguos se cuentan aparte: quizá ya tienen casa.
-export function mostrarPortada(animales, total, antiguos, fuentes) {
+// Inicio: la portada y cuántos hay publicados hoy. Todas las cifras del sitio cuentan lo mismo: lo publicado, tenga la fecha que tenga.
+export function mostrarPortada(animales, total, porConfirmar, fuentes) {
   mostrarSiluetas(animales);
-  $('resumen').textContent = `${cuantos(total - antiguos)} en adopción de ${fuentes} albergues y sitios del Perú${antiguos ? `, y ${antiguos === 1 ? '1 aviso antiguo' : `${antiguos} avisos antiguos`} por confirmar` : ''}.`;
+  $('resumen').textContent = `${cuantos(total)} de ${fuentes} albergues y sitios del Perú.${porConfirmar ? ' Hay avisos antiguos o sin fecha: pregunta si siguen disponibles.' : ''}`;
 }
 
 // contar(filtros) dice cuántos animales hay con lo elegido, antes de cambiar de página.
@@ -85,10 +91,9 @@ export function mostrarGrupos(datos, cara) {
 // Las páginas de perros, gatos, cachorros y Lima. datos(filtro, ids) da cuántos hay y los que se muestran;
 // ids son los que ya vienen escritos en la página.
 export function mostrarGrupo(datos) {
-  const lista = $('grupo'), { total, animales } = datos(Object.fromEntries(new URLSearchParams(lista.dataset.filtro)), [...lista.children].map(li => li.dataset.id));
+  const lista = $('grupo'), { total, antiguos, animales } = datos(Object.fromEntries(new URLSearchParams(lista.dataset.filtro)), [...lista.children].map(li => li.dataset.id));
   lista.replaceChildren(...animales.map(tarjeta));
-  $('ver-todos').firstElementChild.textContent = `Ver los ${total}`;
-  $('filtrar').firstElementChild.textContent = `Filtrar ${total === 1 ? 'la lista' : `los ${total}`}`;
+  for (const [id, texto] of Object.entries(textosDeGrupo(total, antiguos))) $(id).textContent = texto;
 }
 
 const deFuente = fuente => `animales.html?${new URLSearchParams({ fuente })}`;
@@ -105,12 +110,11 @@ export function mostrarFuentes(fuentes) {
 }
 
 const varios = (n, uno, muchos) => n && `${n} ${n === 1 ? uno : muchos}`;
-const juntar = new Intl.ListFormat('es');
 
 // Albergues: solo lo que se puede contar en los datos del día. Los avisos de personas van después de los albergues.
 export function mostrarAlbergues(fuentes) {
   const enOrden = [...fuentes].sort((a, b) => a.particular - b.particular);
-  $('albergues').replaceChildren(...enOrden.map(({ fuente, cuantos: n, perros, gatos, ciudades, particular, sitio, muestra }, i) => {
+  $('albergues').replaceChildren(...enOrden.map(({ fuente, cuantos: n, perros, gatos, ciudades, sinRespuesta, sitio, muestra }, i) => {
     const li = nodo('li', '', 'albergue'), quien = nodo('div', '', 'quien'), fotos = nodo('ul', '', 'muestra'), acciones = nodo('p', '', 'acciones');
     const callan = n - perros - gatos;
     quien.append(nodo('h2', fuente), nodo('p', callan === n ? `${cuantos(n)}, sin indicar la especie`
@@ -120,7 +124,8 @@ export function mostrarAlbergues(fuentes) {
       lugar.prepend(icono(LUGAR));
       quien.append(lugar);
     }
-    if (particular) quien.append(nodo('p', 'Aquí publican personas, no un albergue.', 'nota'));
+    if (quienEs(fuente)) quien.append(nodo('p', quienEs(fuente), 'nota'));
+    if (sinRespuesta) quien.append(nodo('p', 'Hoy su sitio no respondió: esto es de una lectura anterior.', 'nota'));
     fotos.append(...muestra.map(a => retrato(a, i < 3)));
     const ver = enlace('', '', deFuente(fuente)), fuera = enlace('Su sitio', '', sitio);
     ver.append(nodo('span', `Ver ${cuantos(n)}`), flecha());
@@ -151,6 +156,8 @@ export function prepararGuia() {
   $('copiar').addEventListener('click', e => {
     copiar(enTexto(mensaje), e.currentTarget);
     marcarHecho(3);
+    // Ya copiado, lo que sigue es ir a su publicación: ese pasa a ser el botón principal.
+    resaltar($('publicacion').hidden ? 'copiar' : 'publicacion');
   });
   const casillas = [...$('listos').elements];
   const revisar = () => {
@@ -176,6 +183,13 @@ export function prepararGuia() {
   seguir();
 }
 
+function resaltar(id) {
+  for (const boton of [$('copiar'), $('publicacion')]) {
+    boton.classList.toggle('primario', boton.id === id);
+    boton.classList.toggle('claro', boton.id !== id);
+  }
+}
+
 // El animal elegido acompaña toda la guía: al costado, en el mensaje y en el enlace a su publicación.
 function acompanar(animal) {
   elegido = animal;
@@ -188,6 +202,13 @@ function acompanar(animal) {
   $('publicacion').hidden = false;
   $('publicacion').href = animal.url;
   $('publicacion').firstElementChild.textContent = animal.enLista ? 'Ver su lista' : 'Ver publicación';
+  $('g-como').textContent = comoEscribir(animal);
+  resaltar('copiar');
+  // Lo que su aviso ya cuenta no se pregunta, y la pregunta concuerda con su sexo.
+  const salud = $('armar').querySelector('[data-salud]'), pregunta = preguntaDeSalud(animal);
+  salud.closest('label').hidden = salud.disabled = !pregunta;
+  salud.value = pregunta;
+  salud.nextElementSibling.textContent = !pregunta || /vacun.* y /.test(pregunta) ? 'Vacunas y esterilización' : /vacun/.test(pregunta) ? 'Si tiene sus vacunas' : 'Si está esterilizad' + (animal.sexo === 'Hembra' ? 'a' : 'o');
   escribirMensaje();
 }
 
@@ -221,7 +242,7 @@ export function mostrarQuienes(buscar, hayGuardados, traido, pedido) {
         marcarHecho(1);
       });
       marco.append(foto(a, { pronto: true }));
-      datos.append(nodo('b', a.nombre), nodo('span', mayus(a.edad?.texto) || 'Edad sin indicar'));
+      datos.append(nodo('b', a.nombre), nodo('span', edadDe(a) || 'Edad sin indicar'));
       label.append(radio, marco, datos);
       return label;
     }));

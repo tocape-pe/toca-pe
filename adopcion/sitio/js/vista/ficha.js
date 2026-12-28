@@ -1,5 +1,6 @@
 // Vista: la ficha de un animal, que se abre encima de cualquier página.
-import { $, mayus, nodo, icono, retrato, antiguedad, mesDe, abrir, ponerGuardar, copiar, porWhatsApp, mensajePara, enTexto, cuidarFoto } from './piezas.js';
+import { comoEscribir } from './fuentes.js';
+import { $, mayus, nodo, icono, retrato, antiguedad, edadDe, mesDe, abrir, ponerGuardar, copiar, porWhatsApp, mensajePara, enTexto, cuidarFoto } from './piezas.js';
 
 const CAMPOS = {
   peso: 'Peso', nacimiento: 'Nacimiento', actividad: 'Actividad', salud: 'Salud', vacunas: 'Vacunas',
@@ -8,7 +9,7 @@ const CAMPOS = {
 };
 // Lo primero que se mira en la ficha: título, dato y dibujo de su icono.
 const CLAVES = [
-  ['Edad', a => mayus(a.edad?.texto), () => 'M4 6.500h16V20H4zM4 11h16M8.500 4v4M15.500 4v4'],
+  ['Edad', a => a.deCachorro ? 'Por confirmar' : edadDe(a), () => 'M4 6.500h16V20H4zM4 11h16M8.500 4v4M15.500 4v4'],
   ['Tamaño', a => mayus(a.tamano), () => 'M2.500 8h19v8h-19zM7 8v3.500M12 8v4.500M17 8v3.500'],
   ['Sexo', a => a.sexo, a => a.sexo === 'Macho'
     ? 'M4 14.500a5.500 5.500 0 1 0 11 0 5.500 5.500 0 1 0-11 0M13.500 10.500 20 4M15 4h5v5'
@@ -48,8 +49,13 @@ function llenarFicha(animal, parecidos) {
   $('d-nombre').style.setProperty('--largo', Math.max(...animal.nombre.split(/\s+/).map(p => p.length), animal.nombre.length / 2, 5));
   $('d-origen').textContent = `${mayus(animal.especie) || 'Especie sin indicar'}, publicado por ${animal.fuente}`;
   // Quien publica por su cuenta a veces olvida retirar el aviso: mejor decir de cuándo es.
-  $('d-aviso').hidden = !animal.antiguo;
-  $('d-aviso').lastElementChild.textContent = animal.antiguo ? `${antiguedad(animal)}. Tiene más de seis meses: quizá ya encontró hogar.` : '';
+  const { deCachorro } = animal;
+  $('d-aviso').hidden = !animal.antiguo && !!animal.publicado;
+  $('d-aviso').classList.toggle('sin-fecha', !animal.antiguo);
+  $('d-aviso').lastElementChild.textContent = deCachorro
+    ? `El aviso parece antiguo: dice que tiene ${deCachorro.meses} meses, pero ${animal.fuente} anota que nació en ${deCachorro.anio}. Pregunta si sigue disponible.`
+    : animal.antiguo ? `${antiguedad(animal)}. Tiene más de seis meses: quizá ya encontró hogar.`
+      : 'Su aviso no tiene fecha. Pregunta primero si sigue disponible.';
   $('d-claves').replaceChildren(...CLAVES.filter(([, dato]) => dato(animal)).map(([titulo, dato, dibujo]) => {
     const fila = nodo('div');
     const termino = nodo('dt', titulo);
@@ -58,11 +64,10 @@ function llenarFicha(animal, parecidos) {
     return fila;
   }));
   const faltan = CLAVES.filter(([, dato]) => !dato(animal)).map(([titulo]) => titulo.toLowerCase());
-  const calla = [faltan.length && `su ${enLista.format(faltan)}`, !animal.publicado && 'la fecha del aviso'].filter(Boolean);
-  $('d-falta').hidden = !calla.length;
-  $('d-falta').textContent = `${animal.fuente} no indica ${calla.join(' ni ')}.`;
+  $('d-falta').hidden = !faltan.length;
+  $('d-falta').textContent = `${animal.fuente} no indica su ${enLista.format(faltan)}.`;
   $('d-texto').textContent = animal.descripcion ||
-    `${calla.length ? 'Tampoco' : `${animal.fuente} no`} publicó una descripción. Pregúntale por su carácter y sus cuidados.`;
+    `${faltan.length ? 'Tampoco' : `${animal.fuente} no`} publicó una descripción. Pregúntale por su carácter y sus cuidados.`;
   // La fecha de los avisos antiguos ya está arriba, en grande.
   const datos = { ...animal };
   if (animal.publicado && !animal.antiguo) datos[animal.publicado.length === 7 ? 'mesFoto' : 'aviso'] = mesDe(animal.publicado);
@@ -83,6 +88,7 @@ function llenarFicha(animal, parecidos) {
   $('d-url').href = $('d-fotos').href = original;
   $('d-fotos').hidden = otras < 1;
   $('d-fotos').textContent = `${otras} ${otras === 1 ? 'foto' : 'fotos'} más en ${animal.fuente}`;
+  $('d-como').textContent = comoEscribir(animal);
   $('d-compartir').href = porWhatsApp(animal);
   $('d-guia').href = `como-adoptar.html?${new URLSearchParams({ animal: animal.id })}`;
   $('d-guia').textContent = `Cómo adoptar a ${animal.nombre}`;

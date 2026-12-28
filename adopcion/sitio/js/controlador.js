@@ -69,13 +69,14 @@ const paginas = {
   grupo() {
     vista.mostrarGrupo((filtro, ids) => {
       const vistos = ids.map(id => modelo.buscarPorId(id)).filter(Boolean);
-      return { total: modelo.filtrar(filtro).length, animales: vistos.length ? vistos : modelo.paraBuscadores(filtro, 24) };
+      const hay = modelo.filtrar(filtro);
+      return { total: hay.length, antiguos: hay.filter(a => a.antiguo).length, animales: vistos.length ? vistos : modelo.paraBuscadores(filtro, 24) };
     });
   },
 
   inicio({ portada }) {
     const fuentes = modelo.porFuente();
-    vista.mostrarPortada(portada, modelo.lista.length, modelo.lista.filter(a => a.antiguo).length, fuentes.length);
+    vista.mostrarPortada(portada, modelo.lista.length, modelo.lista.filter(a => a.antiguo || !a.publicado).length, fuentes.length);
     vista.prepararBusqueda(modelo.ciudades(), filtros => modelo.filtrar(filtros).length);
     vista.mostrarGrupos(filtro => ({ total: modelo.filtrar(filtro).length, animales: modelo.algunos(filtro, 5, portada) }),
       (campo, valor) => modelo.ejemplo({}, campo, valor));
@@ -115,28 +116,50 @@ const paginas = {
     };
     // dibujada: la búsqueda que muestra la lista. Abrir o cerrar una ficha no la cambia.
     let dibujada, tandas;
-    const guardar = n => {
+    // nuevo: suma un paso al historial, para que Atrás deshaga el filtro en vez de salir de la página.
+    const guardar = (n, nuevo = false) => {
       const datos = new URLSearchParams(Object.entries(buscador.leerFiltros()).filter(([, v]) => v));
       if (n > 1) datos.set('pagina', n);
-      history.replaceState(history.state, '', location.pathname + (datos.size ? `?${datos}` : '') + location.hash);
+      const busqueda = datos.size ? `?${datos}` : '';
+      if (nuevo && busqueda !== location.search) history.pushState(null, '', location.pathname + busqueda);
+      else history.replaceState(history.state, '', location.pathname + busqueda + location.hash);
       dibujada = location.search;
       tandas = n;
     };
     buscador.mostrarOpciones({ fuente: modelo.fuentes(), ciudad: modelo.ciudades() });
-    const refrescar = () => {
-      guardar(dibujar(1));
+    // Escribir en el buscador no suma un paso por letra, ni elegir dentro del panel: ese paso se sumó al abrirlo.
+    const refrescar = e => {
+      guardar(dibujar(1), e?.target?.name !== 'q' && !buscador.panelAbierto());
       buscador.mostrarRetirado(false);
       buscador.volverAlInicio();
     };
     buscador.ponerAtajos(modelo.ciudadesConMas(2), refrescar);
     buscador.ponerFiltros(Object.fromEntries(leer()));
     guardar(dibujar(tandaPedida()));
+    if (leer().get('ver') === 'uno' && !location.hash && !scrollY) descubierta().then(buscador.irALaCarta);
+    // El panel de filtros también es un paso: Atrás lo cierra y conserva lo elegido.
+    let alAbrirPanel;
+    if (history.state?.panel) history.replaceState(null, ''); // se recargó con el panel abierto
+    buscador.seguirPanel(() => {
+      alAbrirPanel = location.search;
+      history.pushState({ panel: true }, '');
+    }, () => {
+      if (!history.state?.panel) return; // se cerró con Atrás
+      if (location.search === alAbrirPanel) history.back();
+      else history.replaceState(null, '');
+    });
     buscador.mostrarRetirado(location.hash.startsWith('#animal=') && !direccion.animal());
     buscador.alFiltrar(refrescar);
     // Al guardar al primero desde los sugeridos, la página pasa a mostrar los guardados.
     guardados.alCambiar(() => { if (document.body.classList.contains('sin-guardados') && guardados.cuantos()) refrescar(); });
     buscador.alPedirMas(() => guardar(dibujar(tandas + 1, true)));
     addEventListener('popstate', () => {
+      if (buscador.panelAbierto()) {
+        const elegida = dibujada;
+        buscador.cerrarPanel();
+        if (location.search !== elegida) history.pushState(null, '', location.pathname + elegida);
+        return;
+      }
       if (location.search === dibujada) return;
       buscador.ponerFiltros({ ...buscador.NADA, ...Object.fromEntries(leer()) });
       tandas = dibujar(tandaPedida());

@@ -3,6 +3,14 @@ export const $ = id => document.getElementById(id);
 export const mayus = t => t ? t[0].toUpperCase() + t.slice(1) : '';
 export const cuantos = n => `${n} ${n === 1 ? 'animal' : 'animales'}`;
 
+// Los textos con cifras de las páginas de búsqueda. posicionar.mjs los escribe al publicar, para que los botones
+// no cambien de tamaño cuando llegan los datos.
+export const textosDeGrupo = (total, antiguos) => ({
+  'filtrar-texto': total === 1 ? 'Filtrar la lista' : `Filtrar los ${total}`,
+  'ver-texto': `Ver los ${total}`,
+  'nota-grupo': antiguos ? `${cuantos(total)} en total. ${antiguos === 1 ? '1 tiene un aviso' : `${antiguos} tienen avisos`} de más de seis meses.` : `${cuantos(total)} en total.`,
+});
+
 // Qué hacer al elegir un animal: lo decide el controlador.
 let alAbrir = () => {};
 export const alElegir = accion => { alAbrir = accion; };
@@ -128,7 +136,10 @@ const mesDe = (publicado, month = 'long') => new Date(`${publicado.slice(0, 7)}-
   .toLocaleDateString('es-PE', { month, year: 'numeric' });
 // Callejeritos solo permite saber el mes en que se subió la foto.
 const tipoDeFecha = ({ publicado }) => publicado.length === 7 ? 'Foto' : 'Aviso';
-export const antiguedad = a => `${tipoDeFecha(a)} de ${mesDe(a.publicado)}`;
+export const antiguedad = a => a.publicado ? `${tipoDeFecha(a)} de ${mesDe(a.publicado)}` : `Su aviso parece de ${a.deCachorro.anio}`;
+// Lo que va sobre la foto: su edad y, si el aviso es antiguo, de cuándo es.
+export const edadDe = a => mayus(a.edad?.texto) || (a.deCachorro ? 'Edad por confirmar' : '');
+export const letreroDe = a => !a.antiguo ? '' : a.publicado ? `${tipoDeFecha(a)}: ${mesDe(a.publicado, 'short')}` : 'Aviso antiguo';
 export { mesDe };
 
 // Copia un texto y lo confirma en el mismo botón.
@@ -150,6 +161,14 @@ const fichaDe = ({ id }) => {
 };
 // Donde quien lo publicó reconoce al animal. Si su sitio solo tiene una lista general, sirve más la ficha de aquí.
 const referenciaDe = animal => animal.enLista ? fichaDe(animal) : animal.url;
+
+// La pregunta por vacunas y esterilización, sin pedir lo que su aviso ya cuenta. Vacía si ya cuenta las dos.
+export function preguntaDeSalud(a) {
+  const dicho = [a.salud, a.vacunas && `vacunas ${a.vacunas}`, a.esterilizacion && `esteriliza ${a.esterilizacion}`, a.descripcion].join(' ');
+  const o = a.sexo === 'Hembra' ? 'a' : 'o';
+  const faltan = [!/vacun/i.test(dicho) && `vacunad${o}`, !/esteriliz|castrad/i.test(dicho) && `esterilizad${o}`].filter(Boolean);
+  return faltan.length ? `¿Está ${faltan.join(' y ')}?` : '';
+}
 
 // El mensaje para quien lo publicó, igual en la ficha y en la guía. partes: saludo, preguntas y enlace.
 export const mensajePara = (animal, preguntas) => ({
@@ -210,8 +229,8 @@ export function tarjeta(animal) {
   asoma.append(nodo('span', extracto(animal.descripcion || 'Sin descripción publicada.', 130)));
   asoma.ariaHidden = 'true';
   marco.append(asoma);
-  if (animal.edad) marco.append(nodo('span', mayus(animal.edad.texto), 'edad'));
-  if (animal.antiguo) marco.append(nodo('span', `${tipoDeFecha(animal)}: ${mesDe(animal.publicado, 'short')}`, 'antiguo'));
+  if (edadDe(animal)) marco.append(nodo('span', edadDe(animal), 'edad'));
+  if (animal.antiguo) marco.append(nodo('span', letreroDe(animal), 'antiguo'));
   origen.append(nodo('span', animal.fuente));
   if (animal.ciudad) {
     const ciudad = nodo('span', animal.ciudad, 'ciudad');

@@ -55,11 +55,11 @@ La cabecera, el pie, la ficha del animal y el preloader son iguales en todas, as
 | Vista | No tiene: su salida es `sitio/animales.json` | Las páginas `sitio/*.html`, `sitio/css/estilos.css`, `sitio/js/partes.js`, `sitio/js/vista/`, `sitio/js/efectos.js` y `sitio/js/rueda.js` (el desplazamiento suave) |
 | Controlador | `recolector/controlador.py` | `sitio/js/controlador.js` |
 
-`recolector/fuentes/` tiene un archivo por sitio y `recolector/cliente.py` hace las descargas. Para sumar un sitio, crea su archivo y agrégalo a `FUENTES` en `recolector/fuentes/__init__.py`.
+`recolector/fuentes/` tiene un archivo por sitio y `recolector/cliente.py` hace las descargas. Para sumar un sitio, crea su archivo y agrégalo a `FUENTES` en `recolector/fuentes/__init__.py`. Escribe también quién es y cómo se adopta allí en `sitio/js/vista/fuentes.js`. Si un sitio no responde, se conservan sus animales anteriores y `animales.json` lo anota en `sin_respuesta`.
 
 **Para cambiar el diseño** basta con editar `sitio/css/estilos.css` y las páginas. Los colores están juntos al inicio del CSS. Conserva los `id` y los `data-` del HTML, porque los archivos de `sitio/js/vista/` los usan. Las reglas visuales están en `DESIGN.md`.
 
-Los filtros y la ficha abierta quedan en la dirección de la página, así que se puede copiar el enlace a una búsqueda o a un animal. Los animales guardados con el corazón quedan solo en el navegador de cada persona (`sitio/js/guardados.js`): no hay cuentas ni base de datos.
+Los filtros y la ficha abierta quedan en la dirección de la página, así que se puede copiar el enlace a una búsqueda o a un animal, y el botón Atrás deshace el último filtro o cierra el panel de filtros. Los animales guardados con el corazón quedan solo en el navegador de cada persona (`sitio/js/guardados.js`): no hay cuentas ni base de datos.
 
 ## GitHub Pages
 

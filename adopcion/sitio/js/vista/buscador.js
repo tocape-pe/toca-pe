@@ -190,6 +190,18 @@ export function alPedirMas(accion) {
   $('mas').querySelector('button').addEventListener('click', accion);
 }
 
+// En pantallas chicas los filtros son un panel. alAbrir y alCerrar dejan que el botón Atrás del celular lo cierre.
+export const cerrarPanel = () => { if (form.matches(':popover-open')) form.hidePopover(); };
+export const panelAbierto = () => form.matches(':popover-open');
+export function seguirPanel(alAbrir, alCerrar) {
+  form.addEventListener('beforetoggle', e => (e.newState === 'open' ? alAbrir : alCerrar)());
+}
+
+// Quien llega a "Uno a uno" en el celular ve la carta entera, sin tener que bajar.
+export function irALaCarta() {
+  if (!ANCHA.matches) $('resultados').scrollIntoView({ behavior: 'instant' });
+}
+
 // Al filtrar con la lista ya avanzada, vuelve al primer resultado.
 export function volverAlInicio() {
   const tope = document.querySelector('.barra').offsetHeight;
@@ -265,8 +277,8 @@ function tarjetas(animales, desde, hasta, exactos) {
 }
 
 // Debajo del título: cuántos avisos son antiguos y cuántos quedan fuera por falta de datos, con su botón al lado.
-function mostrarNotas(animales, f, { exactos, sinIndicar, ocultos, filtrada }) {
-  const viejos = animales.filter(a => a.antiguo).length, n = animales.length, notas = [];
+function mostrarNotas(animales, f, { exactos, sinIndicar, ocultos }) {
+  const viejos = animales.filter(a => a.antiguo).length, sinFecha = animales.filter(a => !a.antiguo && !a.publicado).length, n = animales.length, notas = [];
   const nota = (texto, boton, valores, clase = '') => {
     const p = nodo('p', `${texto} `, clase);
     if (boton) p.append(botonDeFiltro(boton, valores, 'enlace'));
@@ -275,9 +287,9 @@ function mostrarNotas(animales, f, { exactos, sinIndicar, ocultos, filtrada }) {
   if (ocultos) nota(`No se ${ocultos === 1 ? 'muestra' : 'muestran'} ${avisos(ocultos)}.`, ocultos === 1 ? 'Mostrarlo' : 'Mostrarlos', { recientes: '' });
   else if (viejos && viejos === n) nota(n === 1 ? 'Su aviso tiene más de seis meses.' : 'Todos sus avisos tienen más de seis meses.');
   else if (viejos) {
-    nota(filtrada ? `${viejos} de ${n} ${viejos === 1 ? 'tiene un aviso' : 'tienen avisos'} de más de seis meses.` : `Y ${avisos(viejos)} por confirmar.`,
-      viejos === 1 ? 'Ocultarlo' : 'Ocultarlos', { recientes: 'si' });
-  }
+    nota(`${viejos} de ${n} ${viejos === 1 ? 'tiene un aviso' : 'tienen avisos'} de más de seis meses${sinFecha ? ` y ${sinFecha} sin fecha` : ''}.`,
+      viejos === 1 ? 'Ocultar el antiguo' : 'Ocultar los antiguos', { recientes: 'si' });
+  } else if (sinFecha) nota(`${sinFecha === n ? n === 1 ? 'Su aviso no tiene' : 'Sus avisos no tienen' : `${sinFecha} de ${n} avisos no tienen`} fecha: pregunta si ${n === 1 ? 'sigue' : 'siguen'} disponible${n === 1 ? '' : 's'}.`);
   const { cuantos: faltan, campos } = sinIndicar;
   if (faltan && exactos) nota(`Se ${faltan === 1 ? 'suma 1 que' : `suman ${faltan} que`} ${callan(faltan, campos)}.`, faltan === 1 ? 'Quitarlo' : 'Quitarlos', { incluir: '' });
   else if (faltan) nota(`${faltan === 1 ? '1 animal más' : `${faltan} animales más`} ${callan(faltan, campos)}.`, faltan === 1 ? 'Incluirlo' : 'Incluirlos', { incluir: 'si' });
@@ -338,8 +350,8 @@ export function mostrarLista(animales, { tandas, contar, ejemplo, exactos, sinIn
   mostrarAtajos(!filtrada, contar, ejemplo);
   $('activos').textContent = activos.filter(c => c !== 'q' && c !== 'especie').length || '';
   $('cuenta').textContent = !n ? f.guardados && !activos.length ? 'Tus guardados' : 'Sin resultados'
-    : filtrada ? frase(exactos ? exactos.size : n, f) : `${cuantos(animales.filter(a => !a.antiguo).length)} buscan casa`;
-  mostrarNotas(animales, f, { exactos, sinIndicar, ocultos, filtrada });
+    : filtrada ? frase(exactos ? exactos.size : n, f) : cuantos(n);
+  mostrarNotas(animales, f, { exactos, sinIndicar, ocultos });
   $('cuenta-voz').textContent = n ? $('cuenta').textContent : 'Ningún animal coincide'; // el título no puede ser a la vez aviso para lectores de pantalla
   $('limpiar').hidden = !activos.length;
   $('quitar-todos').hidden = !activos.length;

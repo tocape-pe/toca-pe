@@ -50,6 +50,15 @@ function calcularEdad({ edad_publicada, nacimiento }, hoy) {
   return { anios, texto: anios === 1 ? 'cerca de 1 año' : `unos ${anios} años` };
 }
 
+// Hay avisos que siguen diciendo "un gatito de 6 meses" aunque su fuente anota que nació en 2019: se escribieron
+// entonces y la foto también es de entonces. Devuelve lo que dice el texto y el año en que parece escrito, si entre
+// una edad y otra hay más de un año. Solo mira meses: la foto de un adulto cambia poco.
+function avisoDeCachorro({ descripcion, nacimiento }, edad) {
+  const meses = +plano(descripcion).match(/\b(?:tengo|tiene|gatit[oa]|perrit[oa]|cachorr(?:o|a|ito|ita))\b(?: (?:de|solo|aproximadamente|alrededor|casi|unos|ya)\b)* (\d+) mes/)?.[1];
+  if (!meses || !edad || !/20\d\d/.test(nacimiento) || edad.anios - meses / 12 <= 1) return null;
+  return { meses, anio: +nacimiento.match(/20\d\d/)[0] + Math.floor(meses / 12) };
+}
+
 const grupoDeEdad = edad => !edad ? 'sin-dato' : edad.anios < 1 ? 'menos-1' : edad.anios < 8 ? '1-7' : '8-mas';
 
 // Si solo se sabe el mes, se cuenta desde su último día.
@@ -98,21 +107,25 @@ const ESPERA = 15e3;
 export class Animales {
   lista = [];
   actualizado = null;
+  sinRespuesta = []; // las fuentes que hoy no se pudieron leer: sus datos son de antes
 
   async cargar(url = 'animales.json') {
     const r = await fetch(url, { signal: AbortSignal.timeout(ESPERA) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const datos = await r.json();
     this.actualizado = new Date(datos.actualizado);
+    this.sinRespuesta = datos.sin_respuesta ?? [];
     const conEsaDireccion = {};
     for (const { url } of datos.animales) conEsaDireccion[url] = (conEsaDireccion[url] || 0) + 1;
     const lista = intercalar(datos.animales.map(a => {
       // Algunas fichas traen pegado el campo siguiente ("2019Sexo: Macho...").
       const nacimiento = a.nacimiento?.split(/Sexo:|Tamaño:/)[0].trim();
-      const edad = calcularEdad({ ...a, nacimiento }, this.actualizado);
+      const calculada = calcularEdad({ ...a, nacimiento }, this.actualizado);
+      const deCachorro = avisoDeCachorro({ ...a, nacimiento }, calculada), edad = deCachorro ? null : calculada;
       return {
-        ...a, nacimiento, edad, grupoEdad: grupoDeEdad(edad), tamano: tamanoDe(a.tamanos),
-        antiguo: esAntiguo(a, this.actualizado),
+        // deCachorro: su edad está por confirmar y su aviso cuenta como antiguo.
+        ...a, nacimiento, edad, deCachorro, grupoEdad: grupoDeEdad(edad), tamano: tamanoDe(a.tamanos),
+        antiguo: !!deCachorro || esAntiguo(a, this.actualizado),
         // Callejeritos no tiene una página por animal: todos llevan a la misma lista.
         enLista: conEsaDireccion[a.url] > 1,
         // En Wukta publican particulares y algunas fotos son afiches con su teléfono.
@@ -155,6 +168,7 @@ export class Animales {
         gatos: especie('gato'),
         ciudades: [...new Set(animales.map(a => a.ciudad).filter(Boolean))],
         particular: animales[0].particular,
+        sinRespuesta: this.sinRespuesta.includes(fuente),
         sitio: new URL(animales[0].url).origin,
         // Quien tiene silueta sale entero y centrado en su foto: es la cara del albergue en Inicio.
         cara: animales.findLast(a => a.recorte) || animales.find(a => a.foto),
@@ -235,7 +249,9 @@ export class Animales {
 
   // Los de una página de búsqueda (perros-en-adopcion.html y las demás): de albergues y con foto.
   paraBuscadores(filtro, cantidad) {
-    return this.filtrar(filtro).filter(a => a.foto && !a.particular && !a.antiguo).slice(0, cantidad);
+    // Si son muy pocos, se completa con los avisos antiguos de albergues, que llevan su letrero.
+    const deAlbergue = this.filtrar(filtro).filter(a => a.foto && !a.particular), alDia = deAlbergue.filter(a => !a.antiguo);
+    return (alDia.length < 4 ? deAlbergue : alDia).slice(0, cantidad);
   }
 
   // Los que se ofrecen en Cómo adoptar, de a pocos: primero los que tienen silueta. Cambian cada día y cada vuelta trae a los siguientes.

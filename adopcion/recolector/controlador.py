@@ -10,7 +10,7 @@ RECORTES_POR_VEZ = 60
 def actualizar(carpeta, limite=None, pausa=1.0):
     repositorio = Repositorio(carpeta)
     anteriores = repositorio.cargar()
-    animales, fallas, descargas, leidas = [], [], {}, 0
+    animales, fallas, sin_respuesta, descargas, leidas = [], [], [], {}, 0
 
     for fuente in FUENTES:
         try:
@@ -18,6 +18,7 @@ def actualizar(carpeta, limite=None, pausa=1.0):
             nuevos, avisos = fuente.leer(cliente, anteriores, limite)
         except Exception as e:  # si un sitio falla, los demás se actualizan igual
             fallas.append(f"{fuente.NOMBRE}: {e}; se conservan sus datos anteriores")
+            sin_respuesta.append(fuente.NOMBRE)
             animales += [a for a in anteriores.values() if a["fuente"] == fuente.NOMBRE]
             continue
         leidas += 1
@@ -47,7 +48,7 @@ def actualizar(carpeta, limite=None, pausa=1.0):
         repositorio.guardar_recortes(animales, anteriores, recortador, RECORTES_POR_VEZ)
     except Exception as e:  # la portada funciona sin recortes: no debe impedir publicar
         fallas.append(f"recortes: {e}")
-    repositorio.guardar(animales, fallas)
+    repositorio.guardar(animales, fallas, sin_respuesta)
 
     ids = {x["id"] for x in animales}
     return {

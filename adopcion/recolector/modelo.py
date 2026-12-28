@@ -82,9 +82,11 @@ class Repositorio:
         with open(self.archivo, encoding="utf-8") as f:
             return {x["id"]: x for x in json.load(f)["animales"]}
 
-    def guardar(self, animales, fallas):
+    def guardar(self, animales, fallas, sin_respuesta=()):
+        """sin_respuesta: fuentes que hoy no se pudieron leer; la página avisa que sus datos son de antes."""
         salida = {"actualizado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                  "total": len(animales), "fallas": fallas, "animales": animales}
+                  "total": len(animales), "fallas": fallas,
+                  "sin_respuesta": list(sin_respuesta), "animales": animales}
         temporal = self.archivo + ".tmp"
         with open(temporal, "w", encoding="utf-8") as f:
             json.dump(salida, f, ensure_ascii=False, indent=2)

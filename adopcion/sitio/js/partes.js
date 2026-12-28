@@ -68,13 +68,14 @@
         <li>¿Qué requisitos piden para adoptar?</li>
         <li>¿Cómo se lleva con niños y con otros animales?</li>
       </ul><button type="button" class="boton claro" id="d-copiar" aria-live="polite"><span>Copiar un mensaje con estas preguntas</span></button>
+      <p id="d-como"></p>
       <a class="enlace" id="d-guia" href="como-adoptar.html"></a></div>
     <div id="d-otros"><h3>También podrían encajar contigo</h3><ul id="parecidos"></ul></div>
   </div>
   <div class="d-acciones">
     <p id="d-salida"></p>
     <a class="boton primario" id="d-url" target="_blank" rel="noopener" aria-describedby="d-salida"><span></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M17 14v5H5V7h5"/></svg></i></a>
-    <a class="boton claro" id="d-compartir" target="_blank" rel="noopener" aria-label="Enviar por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-4 4 4-4 4 4M5 12v8h14v-8"/></svg><span>Enviar</span></a>
+    <a class="boton claro" id="d-compartir" target="_blank" rel="noopener" aria-label="Compartir por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-4 4 4-4 4 4M5 12v8h14v-8"/></svg><span>Compartir</span></a>
   </div>
 </dialog>`;
 
@@ -99,7 +100,7 @@
   </div>
   <div class="base"><div class="ancho">
       <a class="autor" href="https://toca.pe/" target="_blank" rel="noopener"><span>Web creada por</span><b>toca.pe</b><i>${svg('M8 16 17 7M9.500 7H17v7.500')}</i></a>
-      <div class="creditos"><p id="fecha">Se actualiza cada día.</p><p>Las fotos y los textos pertenecen a quienes los publican.</p></div>
+      <div class="creditos"><p id="fecha">Se actualiza cada día.</p><p id="sin-respuesta" hidden></p><p>Las fotos y los textos pertenecen a quienes los publican.</p></div>
   </div></div>
 </footer>
 <button type="button" id="subir" aria-label="Volver arriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>`;
@@ -110,7 +111,9 @@
 
   // El preloader sale al llegar al sitio y al recargar. Entre una página y otra no: haría más lento pasear por la web.
   // La página 404 no tiene datos que esperar, y las de búsqueda (grupo) ya traen a sus animales escritos.
-  let primera = pagina !== 'perdida' && pagina !== 'grupo';
+  // Tampoco sale si la persona pidió menos movimiento o ahorrar datos: solo la haría esperar.
+  const sinPrisa = !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches && !globalThis.navigator?.connection?.saveData;
+  let primera = sinPrisa && pagina !== 'perdida' && pagina !== 'grupo';
   try {
     const recarga = performance.getEntriesByType('navigation')[0]?.type === 'reload';
     if (sessionStorage.getItem('visto') && !recarga) primera = false;
@@ -121,7 +124,7 @@
   // El controlador avisa con el evento "avance" cuánto va, de 1 a 5, y el anillo lo sigue. Al llegar a 5 la página
   // se abre desde el círculo, pero no antes de SE_VE: con buena conexión todo carga en un instante y el perro y el gato
   // no alcanzarían a verse. A los 3 segundos se abre aunque algo no responda.
-  const PASOS = 5, SE_VE = 1400;
+  const PASOS = 5, SE_VE = 900;
   function seguirCarga(caja) {
     const inicio = performance.now();
     let retirada = false;

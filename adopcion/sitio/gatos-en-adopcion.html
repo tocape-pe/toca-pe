@@ -19,6 +19,8 @@
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/estilos.css">
+<script src="js/partes.js"></script>
 <link rel="preload" href="tipografia/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="tipografia/nunito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="animales.json" as="fetch" crossorigin>
@@ -30,8 +32,7 @@
 <link rel="modulepreload" href="js/vista/piezas.js">
 <link rel="modulepreload" href="js/vista/ficha.js">
 <link rel="modulepreload" href="js/vista/paginas.js">
-<link rel="stylesheet" href="css/estilos.css">
-<script src="js/partes.js"></script>
+<link rel="modulepreload" href="js/vista/fuentes.js">
 </head>
 <body>
 <sitio-cabecera></sitio-cabecera>
@@ -39,16 +40,17 @@
 <main id="contenido">
 <header class="encabezado tono-2"><div class="ancho">
   <h1>Gatos en adopción</h1>
-  <div class="bajada"><p>Gatos y gatitos que hoy buscan casa en el Perú. Toca una foto para conocer a cada uno y ver quién lo publicó.</p>
-    <nav class="partes" aria-label="Filtrar esta lista"><a class="boton primario" id="filtrar" href="animales.html?especie=gato"><span>Filtrar los gatos</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></i></a><a href="animales.html?especie=gato&amp;edad=menos-1">Gatitos</a><a href="animales.html?especie=gato&amp;sexo=Hembra">Hembras</a><a href="animales.html?especie=gato&amp;ciudad=Lima">En Lima</a></nav></div>
+  <div class="bajada"><p>Gatos y gatitos que buscan casa en el Perú. Toca una foto para conocer a cada uno y ver quién lo publicó.</p>
+    <nav class="partes" aria-label="Filtrar esta lista"><a class="boton primario" id="filtrar" href="animales.html?especie=gato"><span id="filtrar-texto">Filtrar los gatos</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></i></a><a href="animales.html?especie=gato&amp;edad=menos-1">Gatitos</a><a href="animales.html?especie=gato&amp;sexo=Hembra">Hembras</a><a href="animales.html?especie=gato&amp;ciudad=Lima">En Lima</a></nav></div>
 </div></header>
 
 <section class="franja" aria-label="Gatos en adopción">
   <div class="ancho">
     <div id="fallo" role="alert" hidden></div>
+    <p id="nota-grupo"></p>
     <!-- posicionar.mjs escribe aquí las tarjetas del día al publicar; si faltan, las pone el controlador. -->
     <ul class="tarjetas" id="grupo" data-filtro="especie=gato"></ul>
-    <a class="boton primario" id="ver-todos" href="animales.html?especie=gato"><span>Ver todos los gatos</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></i></a>
+    <a class="boton primario" id="ver-todos" href="animales.html?especie=gato"><span id="ver-texto">Ver todos los gatos</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></i></a>
   </div>
 </section>
 
