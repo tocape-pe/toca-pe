@@ -19,6 +19,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+/* Lo que el JS oculta (p. ej. redes sociales vacías en config.js) no debe verse aunque su clase tenga display */
+[hidden] { display: none !important; }
 
 /* Con el scroll suave de sitio.js activo, el navegador no debe suavizar por su cuenta */
 html.scroll-suave { scroll-behavior: auto; }
