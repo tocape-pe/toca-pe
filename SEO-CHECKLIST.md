@@ -111,6 +111,8 @@ GitHub Pages no permite redirecciones en código; se hacen con su configuración
       (mínimo 700 ms en la primera visita), que tapa la imagen principal.
 
 ## Cómo mantenerlo
+- **Si cambias el WhatsApp, el correo o las redes** en `config.js`: la web se actualiza sola, pero cambia también
+  los enlaces escritos en los HTML (`wa.me/51967542776`, `+51 967 542 776`), que son los que se leen sin JavaScript.
 - **Cambiar una foto**: reemplaza el archivo en `originales/img/` con el mismo nombre y corre `npm run imagenes`.
 - **Cambiar el logo o el favicon**: reemplaza `originales/img/toca-pe-icono-1024.png` / `toca-pe-logo.png`,
   corre `python3 scripts/generar-iconos.py` y sube la versión (v3) en los nombres y en el `<head>`.

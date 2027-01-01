@@ -59,7 +59,7 @@ document.documentElement.classList.add('js');
   });
   document.querySelectorAll('[data-red]').forEach((a) => {
     const url = (CONFIG.redes || {})[a.dataset.red];
-    if (url) a.href = url;
+    if (url) { a.href = url; a.hidden = false; }
     else a.hidden = true;
   });
 
