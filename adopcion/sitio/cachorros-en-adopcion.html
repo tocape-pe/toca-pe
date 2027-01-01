@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es" data-pagina="grupo">
+<head>
+<meta charset="utf-8">
+<title>Cachorros y gatitos en adopción en Perú | Animales en adopción</title>
+<meta name="description" content="Cachorros de perro y gatitos de menos de un año en adopción en Perú, publicados por albergues y sitios de adopción. Conócelos y escribe a quien los cuida.">
+<meta property="og:title" content="Cachorros y gatitos en adopción en Perú">
+<meta property="og:description" content="Cachorros de perro y gatitos de menos de un año en adopción en Perú, publicados por albergues y sitios de adopción. Conócelos y escribe a quien los cuida.">
+<meta property="og:image" content="https://adopcion.toca.pe/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://adopcion.toca.pe/cachorros-en-adopcion.html">
+<meta property="og:site_name" content="Animales en adopción">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="canonical" href="https://adopcion.toca.pe/cachorros-en-adopcion.html">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/estilos.css">
+<script src="js/partes.js"></script>
+<link rel="preload" href="tipografia/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="tipografia/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="animales.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="js/controlador.js">
+<link rel="modulepreload" href="js/modelo.js">
+<link rel="modulepreload" href="js/guardados.js">
+<link rel="modulepreload" href="js/efectos.js">
+<link rel="modulepreload" href="js/rueda.js">
+<link rel="modulepreload" href="js/vista/piezas.js">
+<link rel="modulepreload" href="js/vista/ficha.js">
+<link rel="modulepreload" href="js/vista/paginas.js">
+<link rel="modulepreload" href="js/vista/fuentes.js">
+</head>
+<body>
+<sitio-cabecera></sitio-cabecera>
+
+<main id="contenido">
+<header class="encabezado tono-2"><div class="ancho">
+  <h1>Cachorros en adopción</h1>
+  <div class="bajada"><p>Perritos y gatitos de menos de un año. Toca una foto para conocer a cada uno y ver quién lo publicó.</p>
+    <nav class="partes" aria-label="Filtrar esta lista"><a class="boton primario" id="filtrar" href="animales.html?edad=menos-1"><span id="filtrar-texto">Filtrar los cachorros</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></i></a><a href="animales.html?edad=menos-1&amp;especie=perro">Perritos</a><a href="animales.html?edad=menos-1&amp;especie=gato">Gatitos</a><a href="animales.html?edad=menos-1&amp;ciudad=Lima">En Lima</a></nav></div>
+</div></header>
+
+<section class="franja" aria-label="Cachorros en adopción">
+  <div class="ancho">
+    <div id="fallo" role="alert" hidden></div>
+    <p id="nota-grupo"></p>
+    <!-- posicionar.mjs escribe aquí las tarjetas del día al publicar; si faltan, las pone el controlador. -->
+    <ul class="tarjetas" id="grupo" data-filtro="edad=menos-1"></ul>
+    <a class="boton primario" id="ver-todos" href="animales.html?edad=menos-1"><span id="ver-texto">Ver todos los de menos de 1 año</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></i></a>
+  </div>
+</section>
+
+<section class="franja" aria-labelledby="t-antes-de">
+  <div class="ancho">
+    <h2 id="t-antes-de">Antes de adoptar un cachorro</h2>
+    <ul class="consejos">
+      <li><h3>¿Tengo tiempo?</h3><p>Los primeros meses piden compañía, juego y enseñarle con paciencia dónde hacer sus necesidades.</p></li>
+      <li><h3>¿Qué tamaño tendrá?</h3><p>En un mestizo no siempre se sabe. Pregunta si conocen a la madre y cuánto pesa hoy.</p></li>
+      <li><h3>¿Qué cuidados le faltan?</h3><p>Pregunta qué vacunas ya tiene, cuáles faltan y cuándo toca esterilizarlo.</p></li>
+    </ul>
+    <a class="mas" href="como-adoptar.html"><span>Ver cómo se adopta, paso a paso</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></i></a>
+  </div>
+</section>
+</main>
+
+<sitio-pie></sitio-pie>
+<sitio-ficha></sitio-ficha>
+<script type="module" src="js/controlador.js"></script>
+</body>
+</html>

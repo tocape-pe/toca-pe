@@ -38,7 +38,7 @@ const CONFIG = {
 
   /* Redes sociales: pega el enlace completo. Si dejas una vacía, se oculta */
   redes: {
-    instagram: 'https://www.instagram.com/toca.pe.web/',
+    instagram: 'https://www.instagram.com/toca.web.pe/',
     facebook: 'https://www.facebook.com/tocape.web',
     /* Ocultas por ahora: pega el enlace de tu cuenta para que vuelvan a aparecer */
     tiktok: '',

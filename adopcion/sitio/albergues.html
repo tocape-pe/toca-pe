@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es" data-pagina="albergues">
+<head>
+<meta charset="utf-8">
+<title>Albergues de perros y gatos en Perú | Animales en adopción</title>
+<meta name="description" content="Albergues, fundaciones y sitios de adopción de perros y gatos en Perú: cuántos animales tiene cada uno y cómo llegar a sus publicaciones.">
+<meta property="og:title" content="Albergues y sitios de adopción en Perú">
+<meta property="og:description" content="Albergues, fundaciones y sitios de adopción de perros y gatos en Perú: cuántos animales tiene cada uno y cómo llegar a sus publicaciones.">
+<meta property="og:image" content="https://adopcion.toca.pe/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://adopcion.toca.pe/albergues.html">
+<meta property="og:site_name" content="Animales en adopción">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="canonical" href="https://adopcion.toca.pe/albergues.html">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/estilos.css">
+<script src="js/partes.js"></script>
+<link rel="preload" href="tipografia/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="tipografia/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="animales.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="js/controlador.js">
+<link rel="modulepreload" href="js/modelo.js">
+<link rel="modulepreload" href="js/guardados.js">
+<link rel="modulepreload" href="js/efectos.js">
+<link rel="modulepreload" href="js/rueda.js">
+<link rel="modulepreload" href="js/vista/piezas.js">
+<link rel="modulepreload" href="js/vista/ficha.js">
+<link rel="modulepreload" href="js/vista/paginas.js">
+<link rel="modulepreload" href="js/vista/fuentes.js">
+</head>
+<body>
+<sitio-cargador></sitio-cargador>
+<sitio-cabecera></sitio-cabecera>
+
+<main id="contenido">
+<header class="encabezado tono-2"><div class="ancho">
+  <h1>Albergues</h1>
+  <sitio-compania id="compania"></sitio-compania>
+  <div class="bajada"><p>Aquí reunimos lo que publican albergues y sitios de adopción. La adopción se coordina directo con cada uno.</p>
+    <nav class="partes" aria-label="En esta página"><a href="#lista-albergues">Ver los albergues</a><a href="#t-patitas">Patitas Felices</a></nav></div>
+</div></header>
+
+<section class="franja" id="lista-albergues" aria-label="Quiénes publican">
+  <div class="ancho">
+    <div id="fallo" role="alert" hidden></div>
+    <ul id="albergues"></ul>
+    <div class="tambien">
+      <h2 id="t-patitas">Patitas Felices, Surco</h2>
+      <p>También tienen animales en adopción. Por ahora solo se ven en su propio sitio.</p>
+      <a class="boton claro" href="https://www.munisurco.gob.pe/patitasfelices/" target="_blank" rel="noopener">Ir a su sitio</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<sitio-pie></sitio-pie>
+<sitio-ficha></sitio-ficha>
+<script type="module" src="js/controlador.js"></script>
+</body>
+</html>
